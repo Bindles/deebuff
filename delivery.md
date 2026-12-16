@@ -46,3 +46,9 @@ The first real card is a fictional recovery fixture. Include a machine-readable 
 
 ## Product decisions
 The name is temporary. Optimize for 1080p panels at 60, 120 and 144 Hz. Discover Git work in selected roots including C:\project, the user's actual Freebuff workspace directories and Documents/ChatGPT. Do not scan credential or profile stores. Three PCs generally stay awake. Show last seen, retain work offline and expire stale commands. Wake-on-LAN is optional pending hardware and network checks. For weekends batch nonurgent decisions and surface only true blockers. Unattended model work requires a provider and execution mode that explicitly support it.
+
+## Local Mission Control
+
+Open Start Deebuff.cmd on Windows or run node app/server.mjs and visit http://127.0.0.1:47831. The server listens only on this PC. Run only on a trusted machine. Local users with access to the process or repository can act as the operator. No cloud or mobile network exposure is enabled. The board streams coordinator events. It cannot tell whether an agent is generating tokens or sees a reply. Stopping the server leaves the ledger intact.
+
+New card creates a local task for this repository. Use a distinct relative directory. Ready → Prepare Freebuff handoff creates a checkout. Start the session in the exact directory using the supplied prompt. Worker updates appear in the activity history. Replies are available on the next brief. A review holds its slot until a person accepts, requests changes or releases it. Release retires the assignment and preserves the old checkout. Confirm the pinned commit and supply independent test evidence before accepting. The Artex study uses a locally built artex.html preview. It is separate from the live queue.

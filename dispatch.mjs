@@ -23,6 +23,9 @@ const busy=j=>['active','review','blocked'].includes(j.status)
 const overlap=(a,b)=>[a,b].some((s,i)=>[b,a][i].toLowerCase().startsWith(s.toLowerCase()+'/'))||a.toLowerCase()===b.toLowerCase()
 function run(){
   const db=fs.existsSync(record)?JSON.parse(fs.readFileSync(record)):{jobs:{},events:[]}
+  if(process.env.DEEBUFF_VERSION!==undefined)
+    check(String(db.events.length)===process.env.DEEBUFF_VERSION,'Queue changed. Review the latest update first.')
+  cards.push(...(db.extra||[]))
   const jobs=db.jobs, c=find(id), job=jobs[id]
   if(process.env.DEEBUFF_ASSIGNMENT){
     check(job && path.basename(job.dir)===process.env.DEEBUFF_ASSIGNMENT && job.owner.startsWith('freebuff-'),'Assignment expired')
@@ -60,12 +63,21 @@ function run(){
     fs.writeFileSync(file('progress.html'),snapshot)
     return
   }
-  check(c,'Pass a two-digit card ID')
+  if(cmd==='create'){
+    const {title,scope,task,proof}=JSON.parse(arg)
+    check([title,scope,task,proof].every(v=>typeof v==='string'&&v.trim()&&v.length<=1200&&!/[<>\x00]/.test(v)),'Fill every field without angle brackets.')
+    check(title.length<=100&&scope.length<=80&&/^[a-z0-9_-]+(\/[a-z0-9_-]+)*$/.test(scope),'Use a short title and relative lowercase folder.')
+    const next=String(1+Math.max(...cards.map(c=>Number(c[0])))).padStart(2,'0')
+    check(next===id&&next.length===2,'Invalid next card number')
+    ;(db.extra??=[]).push([id,1,'Builder',title,'',task,proof,scope])
+  }else check(c,'Pass a two-digit card ID')
   if(cmd==='brief'){
     console.log('DB-'+id,status(c),c[3],job?.dir||'Unassigned',c[7],c[5],c[6],...deps(c).map(k=>k+' '+(jobs[k]?.note||'pending')),'Read AGENTS.md. Return evidence and one scoped commit.',job?.note||'',job?.reply||'')
     return
   }
-  if(cmd==='helper'){
+  if(cmd==='create'){
+    console.log(id)
+  }else if(cmd==='helper'){
     check(job?.status==='active'&&occupied<2&&!db.helper,'No helper slot')
     check(arg&&arg!==job.owner&&reason,'Provide a different helper and one bounded question')
     db.helper={id,owner:arg,question:reason}
@@ -107,7 +119,8 @@ function run(){
       check(arg,'Explain the decision')
       check(cmd!=='revise'||job.status!=='active','Already active')
       if(cmd==='release') delete jobs[id]
-      else Object.assign(job,{status:cmd==='block'?'blocked':'active',note:arg})
+      else if(cmd==='block')Object.assign(job,{status:'blocked',note:arg})
+      else Object.assign(job,{status:'active',reply:arg})
     }else if(cmd==='submit'||cmd==='accept'){
       const approving=cmd==='accept'
       check(job.status===(approving?'review':'active'),'Invalid stage')
@@ -139,6 +152,14 @@ function run(){
   fs.renameSync(record+'.tmp',record)
 }
 try{
-  fs.mkdirSync(lock)
+  const deadline=Date.now()+3000
+  const pause=new Int32Array(new SharedArrayBuffer(4))
+  while(true){
+    try{fs.mkdirSync(lock);break}
+    catch(e){
+      if(e.code!=='EEXIST'||Date.now()>=deadline)throw e
+      Atomics.wait(pause,0,0,40)
+    }
+  }
   try{run()}finally{fs.rmdirSync(lock)}
 }catch(e){console.error(e.message);process.exitCode=1}

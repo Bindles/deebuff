@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deebuff · Mission Control</title><link rel="stylesheet" href="/style.css">
+<header><div class="wrap row"><b class="brand"><i></i>Deebuff</b><span class="slash">/</span><span>Mission Control</span><span class="fill"></span><small id="live">Connecting…</small><button class="primary" id="new">＋ New card</button></div></header>
+<main class="wrap"><div class="row headline"><h1>Work queue</h1><span id="capacity"></span><span class="fill"></span><input id="search" type="search" placeholder="Find a card or worker   /" aria-label="Search cards"></div>
+<nav id="filters"></nav><div class="layout"><section id="list"></section><section id="detail"></section></div></main>
+<dialog id="create"><form id="form" class="stack"><div class="row"><h2>New project task</h2><span class="fill"></span><button type="button" data-close>Close</button></div>
+<p>Add a card to this repository. You can assign it when a slot opens.</p>
+<label>Title<input name="title" required maxlength="100" placeholder="Improve the project gallery"></label>
+<label>Exclusive folder<input name="scope" maxlength="80" required pattern="[a-z0-9_\-]+(/[a-z0-9_\-]+)*" placeholder="views/gallery"></label>
+<label>Brief<textarea name="task" required maxlength="1200"></textarea></label>
+<label>How will you know it works?<textarea name="proof" required maxlength="1200"></textarea></label>
+<button class="primary">Add to queue</button><small role="alert" id="createError"></small></form></dialog>
+<dialog id="review"><div class="row"><h2>Review submission</h2><span class="fill"></span><button data-close>Close</button></div><pre id="diff"></pre><p>Verify the change independently. Accepting applies this commit to local main.</p><textarea maxlength="1200" id="evidence" placeholder="What did you verify?" aria-label="Verification evidence"></textarea><div class="row"><button class="primary" id="accept" disabled>Accept and integrate</button><small role="alert" id="reviewError"></small></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="/ui.js"></script></html>

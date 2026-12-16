@@ -1,0 +1,116 @@
+const $=id=>document.getElementById(id)
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const groups={'In flight':['review','blocked','active'],'Needs me':['blocked','review'],Ready:['ready'],Completed:['done'],All:['review','blocked','active','ready','waiting','done']}
+const labels={review:'Needs review',active:'Assigned',blocked:'Blocked',ready:'Ready',waiting:'Waiting',done:'Integrated'}
+const verbs={claim:'Assigned',reply:'Your reply',submit:'Submitted',report:'Worker update',revise:'Returned to worker',block:'Blocked',release:'Released',accept:'Integrated',create:'Added to queue',helper:'Helper reserved',return:'Helper returned'}
+let state,selected,filter='In flight',notice,busy=false,pinned
+const drafts=new Map()
+function toast(text){
+ $('toast').textContent=text;$('toast').hidden=false;clearTimeout(notice);notice=setTimeout(()=>$('toast').hidden=true,5500)
+}
+const current=()=>state.items.find(i=>i.id===selected)
+const pill=i=>'<span class="pill '+i.status+'">'+(i.status==='active'&&i.channel?'Reported':labels[i.status])+'</span>'
+const stamp=e=>e?new Date(e.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):''
+const button=(name,label,style='')=>'<button data-action="'+name+'" class="'+style+'">'+label+'</button>'
+function render(){
+ if(!state)return
+ const old=$('message'),focused=old&&document.activeElement===old,pos=old?.selectionStart
+ const opened=new Set([...document.querySelectorAll('details[open]')].map(d=>d.id))
+ $('capacity').textContent=(2-state.slots)+' of 2 slots reserved'
+ $('filters').innerHTML=Object.entries(groups).map(([k,v])=>'<button class="'+(k===filter?'selected':'')+'" data-filter="'+k+'">'+k+'<span>'+state.items.filter(i=>v.includes(i.status)).length+'</span></button>').join('')
+ const order=groups[filter],search=$('search').value.trim().toLowerCase()
+ const items=state.items.filter(i=>order.includes(i.status)&&['DB-'+i.id,i.title,i.owner,i.scope,i.task].join(' ').toLowerCase().includes(search)).sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status))
+ if(!items.some(i=>i.id===selected))selected=items[0]?.id
+ $('list').innerHTML=items.map(i=>'<button data-id="'+i.id+'" class="'+(selected===i.id?'selected':'')+'"><div class=row><span class=mono>DB-'+i.id+'</span><span class=fill></span>'+pill(i)+'</div><h3>'+esc(i.title)+'</h3><small>'+esc(i.owner||i.role)+' · '+esc(i.channel||stamp(i.events.at(-1))||i.scope)+'</small></button>').join('')||'<p>No matching cards. Try All.</p>'
+ const i=current()
+ if(!i){$('detail').replaceChildren();return}
+ const {status:s}=i
+ let actions=''
+ if(s==='ready')actions=state.slots?button('claim','Prepare Freebuff handoff','primary'):'Both slots are reserved. Review a submission or release an assignment first.'
+ if(s==='waiting')actions='Depends on '+i.missing.map(k=>button('jump'+k,'DB-'+k)).join(' ')
+ if(s==='done')actions='<b class=green>✓ Integrated</b><p>'+esc(i.verification)+'</p><code>'+esc(i.integrated)+'</code>'
+ if(s==='review')actions='<h3 class=gold>Ready for your review</h3><p>'+esc(i.note)+'</p><div class=row>'+button('diff','Review changes','primary')+(i.id==='04'?'<a href="/preview" target="_blank" rel="noopener">Try prototype ↗</a>':'')+'</div>'
+ if(s==='blocked')actions='<h3 class=gold>Worker needs input</h3><p>'+esc(i.note)+'</p>'
+ if(s==='active')actions='<h3>'+(i.channel?esc(i.channel)+' · Latest report':'Waiting for first worker report')+'</h3><p>'+esc(i.note||'The checkout is reserved. No work has been confirmed yet.')+'</p>'
+ if(i.setup){
+ const entries=Object.entries(i.setup)
+ const copy=k=>'<div class=copy><div class=row><small>'+esc(entries[k][0])+'</small><span class=fill></span><button data-copy="'+k+'">Copy</button></div><code>'+esc(entries[k][1])+'</code></div>'
+ actions+='<details id="setup-'+i.id+'" '+(!i.channel?'open':'')+'><summary>Freebuff handoff</summary>'+copy(0)+'<details id="settings-'+i.id+'"><summary>MCP settings · Integrations → Custom</summary>'+[1,2,3,4,5].map(copy).join('')+'</details>'+copy(6)+'</details>'
+ }
+ if(['review','active','blocked'].includes(s)){
+ actions+='<div><textarea id=message maxlength=1200 aria-label="Decision or feedback" placeholder="'+(s==='active'?'Leave a reply for the next brief…':'Explain what should happen next…')+'"></textarea><div class=row>'+(s==='active'?button('reply','Save reply'):button('revise',s==='review'?'Request changes':'Reply and resume'))+'<span class=fill></span>'+button('release','Release slot','quiet')+'</div></div>'
+ }
+ $('detail').innerHTML='<div class="pad stack"><div class=row><span class=mono>DB-'+i.id+' / '+esc(i.scope)+'</span><span class=fill></span>'+pill(i)+'</div><h2>'+esc(i.title)+'</h2><p>'+esc(i.task)+'</p><div class="callout stack">'+actions+'</div><details id="criteria-'+i.id+'"><summary>Acceptance criteria</summary><p>'+esc(i.proof)+'</p></details></div>'+(i.events.length?'<div class="pane pad stack"><h3>Activity</h3>'+i.events.slice().reverse().map(e=>'<div class=event><div class=row><b>'+esc(verbs[e.cmd]||e.cmd)+'</b><small>'+esc(e.channel)+'</small><time>'+stamp(e)+'</time></div><p>'+esc(e.text)+'</p></div>').join('')+'</div>':'')
+ for(const id of opened)if($(id))$(id).open=true
+ if($('message')){
+ $('message').value=drafts.get(i.id)||''
+ $('message').oninput=e=>drafts.set(i.id,e.target.value)
+ if(focused){$('message').focus({preventScroll:true});$('message').setSelectionRange(pos,pos)}
+ }
+}
+async function request(url,options){
+ const res=await fetch(url,options),data=await res.json()
+ if(!res.ok)throw Error(data.error)
+ return data
+}
+function update(next){
+ if(!state||next.version>=state.version){state=next;render()}
+}
+async function act(action,extra={}){
+ if(busy)return
+ const id=selected
+ busy=true
+ try{
+ const data=await request('/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,version:state.version,action,message:drafts.get(id),...extra})})
+ drafts.delete(id);$('search').value='';selected=data.id
+ filter=action==='accept'?'Completed':['release','create'].includes(action)?'Ready':'In flight'
+ update(data.state)
+ document.querySelector('dialog[open]')?.close()
+ toast(({reply:'Saved for the worker’s next brief.',claim:'Checkout prepared. Open the Freebuff handoff.',accept:'Integrated into local main.',release:'Slot released. Checkout preserved.',revise:'Feedback saved. Worker can read it on the next brief.',create:'Card added.'})[action])
+ }catch(e){
+ const output=$('review').open?'reviewError':$('create').open?'createError':null
+ if(output)$(output).textContent=e.message;else toast(e.message)
+ }finally{busy=false}
+}
+$('new').onclick=()=>{$('form').reset();$('createError').textContent='';$('create').showModal()}
+$('form').onsubmit=e=>{e.preventDefault();act('create',{card:Object.fromEntries(new FormData(e.target))})}
+$('accept').onclick=()=>{if(pinned&&confirm('Integrate the reviewed DB-'+pinned.id+' commit into local main?'))act('accept',{...pinned,message:$('evidence').value})}
+$('search').oninput=()=>{if($('search').value)filter='All';render()}
+document.onkeydown=e=>{if(e.key==='/'&&!e.target.matches('input,textarea')&&!document.querySelector('dialog[open]')){e.preventDefault();$('search').focus()}}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return
+ const {id,filter:f,action,copy}=b.dataset
+ if(b.hasAttribute('data-close'))return b.closest('dialog').close()
+ if(f){filter=f;$('search').value='';render()}
+ if(id){selected=id;render();if(innerWidth<790)$('detail').scrollIntoView()}
+ if(copy!==undefined){
+ try{await navigator.clipboard.writeText(Object.values(current().setup)[copy]);toast('Copied.')}catch{toast('Select the text and copy manually.')}
+ }
+ if(!action)return
+ if(action.startsWith('jump')){selected=action.slice(4);filter='All';$('search').value='';return render()}
+ if(action==='diff'){
+ const reviewId=selected,version=state.version
+ $('review').showModal();$('diff').textContent='Loading…';$('reviewError').textContent='';$('accept').disabled=true;$('evidence').value='';pinned=null
+ try{
+ const {patch,sha}=await request('/diff/'+reviewId)
+ $('diff').textContent=patch;pinned={id:reviewId,version,sha};$('accept').disabled=false
+ }catch(e){$('diff').textContent=e.message}
+ return
+ }
+ if(action==='release'&&!confirm('Retire this assignment and return the card to Ready? The checkout stays on disk.'))return
+ if(action==='release'&&!drafts.get(selected)?.trim())return toast('Enter a release reason in the feedback field first.')
+ act(action)
+})
+const events=new EventSource('/events')
+events.onmessage=e=>{const next=JSON.parse(e.data);if(!state&&!next.items.some(i=>groups[filter].includes(i.status)))filter='Ready';update(next);$('live').className='ok';$('live').textContent='● Local queue live'}
+events.onerror=()=>{$('live').className='';$('live').textContent='Offline · retrying'}
+function openLinkedCard(){
+ const match=/^#DB-(\d\d)$/.exec(location.hash)
+ if(!match)return
+ selected=match[1]
+ filter='All'
+ $('search').value=''
+ render()
+}
+window.addEventListener('hashchange',openLinkedCard)
+openLinkedCard()
