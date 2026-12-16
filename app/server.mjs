@@ -15,8 +15,9 @@ const store=file('.git/deebuff')
 if(!fs.existsSync(file('.git/HEAD')))throw Error('Start from the primary checkout')
 fs.mkdirSync(store,{recursive:true})
 const legion=pairing(store)
-const devicesDir=path.join(process.env.LOCALAPPDATA||os.homedir(),'Deebuff','devices')
-const desktops={alienware:linux(path.join(devicesDir,'alienware'),false,notify),legion:linux(path.join(devicesDir,'legion'),false,notify,'legion')}
+const devicesDir=process.env.DEEBUFF_DEVICES_DIR||path.join(process.env.LOCALAPPDATA||os.homedir(),'Deebuff','devices')
+const deviceTest=process.env.DEEBUFF_DEVICE_SELFTEST==='1'
+const desktops={alienware:linux(path.join(devicesDir,'alienware'),deviceTest,notify),legion:linux(path.join(devicesDir,'legion'),deviceTest,notify,'legion')}
 const alien=desktops.alienware
 function snapshot(){
   const ledger=path.join(store,'queue.json')
@@ -31,7 +32,8 @@ function snapshot(){
     return {id,role,title,task,proof,scope,missing,status,events,...j,
       setup:j?.owner.startsWith('freebuff-')&&status==='active'?handoff(id,j,root):null}
   })
-  return {items,reports:alien.latest(),version:db.events.length,helper:db.helper,slots:2-Number(!!db.helper)-items.filter(i=>['active','review','blocked'].includes(i.status)).length}
+  const reports=Object.entries(desktops).flatMap(([device,d])=>d.latest().map(r=>({...r,device}))).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30)
+  return {items,reports,version:db.events.length,helper:db.helper,slots:2-Number(!!db.helper)-items.filter(i=>['active','review','blocked'].includes(i.status)).length}
 }
 const clients=new Set()
 let last=''

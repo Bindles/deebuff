@@ -16,8 +16,9 @@ function render(){
  if(!state)return
  const result=state.reports?.[0]
  if(result){
-  $('lastReport').innerHTML='<button id="reportJump" class="row"><span class=green>Alienware · '+esc(result.kind)+'</span><b>'+esc(result.project)+'</b><span class="summary">'+esc(result.text)+'</span><small>'+stamp(result)+' →</small></button>'
-  $('reportJump').onclick=()=>{openLinux('alienware');$('inbox').open=true;setTimeout(()=>$('inbox').scrollIntoView(),200)}
+  const device=result.device==='legion'?'legion':'alienware'
+  $('lastReport').innerHTML='<button id="reportJump" class="row"><span class=green>'+(device==='legion'?'Legion':'Alienware')+' · '+esc(result.kind)+'</span><b>'+esc(result.project)+'</b><span class="summary">'+esc(result.text)+'</span><small>'+stamp(result)+' →</small></button>'
+  $('reportJump').onclick=()=>{openLinux(device);$('inbox').open=true;setTimeout(()=>$('inbox').scrollIntoView(),200)}
  }
  const old=$('message'),focused=old&&document.activeElement===old,pos=old?.selectionStart
  const opened=new Set([...document.querySelectorAll('details[open]')].map(d=>d.id))

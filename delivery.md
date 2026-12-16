@@ -61,7 +61,7 @@ This experiment tests the route and replay calculation. Plain LAN HTTP and an ad
 
 ## Legion Desktop handoff
 
-Open Legion · Desktop in Mission Control. Legion uses the same pinned, revocable pairing as Alienware, with its own profile (`$HOME/.config/deebuff/legion.curl`) and private state under LocalAppData/Deebuff/devices/legion. Run the one-time pairing command in a Bash terminal on Legion, then paste the starter prompt into Freebuff Desktop on Legion. The transfer window allows only Legion at 10.0.0.168, and only one device transfer window can be open at a time. Share one brief, then say Deebuff in that chat for later assignments. Reports appear in the Legion result inbox. Keep the profile private and revoke it before replacing a lost profile.
+Open Legion · Desktop in Mission Control. Legion uses the same pinned, revocable pairing as Alienware, with its own profile (`$HOME/.config/deebuff/legion.curl`) and private state under LocalAppData/Deebuff/devices/legion. Run the one-time pairing command in a Bash terminal on Legion, then paste the starter prompt into Freebuff Desktop on Legion. The transfer window allows only Legion at 10.0.0.168, and only one device transfer window can be open at a time. Share one brief, then say Deebuff in that chat for later assignments. Reports appear in the Legion result inbox and the shared top report banner. Keep the profile private and revoke it before replacing a lost profile.
 
 ## Alienware CLI · reusable handoff
 
@@ -81,7 +81,7 @@ Freebuff Desktop is the default for the paired Alienware. No Freebuff CLI sessio
 
 Each Desktop fetch supplies the current instructions and a per-assignment return address. The paired client reports a short text summary via authenticated HTTPS. Use UPDATE, BLOCKED or DONE followed by a space and plain text. The receiver limits the body to 4096 bytes. Duplicate reports are idempotent. DONE closes that task. Replacing or clearing the brief invalidates its return address. Reopen the window to retry a failed delivery before replacing the task. Never send private files, credentials or raw transcripts.
 
-Results are local to this coordinator in LocalAppData/Deebuff/devices/alienware/reports.json. Replacing a brief or revoking access retains earlier reports. The result inbox shows the latest 30. From the coordinator checkout, node app/reports.mjs shows the five most recent, optionally filtered by project name. Reports do not start a Codex conversation or merge code. A report is evidence supplied by the paired device and is not proof of the remote client identity or correctness.
+Results are local to this coordinator in LocalAppData/Deebuff/devices/alienware/reports.json. Replacing a brief or revoking access retains earlier reports. The result inbox shows the latest 30. Both paired devices feed the top report banner, labelled with the device name. From the coordinator checkout, node app/reports.mjs [project] [device] shows the five most recent reports across both devices, or for one device, optionally filtered by project name. Reports do not start a Codex conversation or merge code. A report is evidence supplied by the paired device and is not proof of the remote client identity or correctness.
 
 ### Reusable Desktop shortcut
 

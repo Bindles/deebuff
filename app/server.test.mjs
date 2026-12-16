@@ -11,7 +11,7 @@ const setup=dir=>{git(dir,'config','user.name','Fixture');git(dir,'config','user
 for(const f of ['app','dispatch.mjs','cards.json','roadmap.html','.gitignore'])fs.cpSync(f,path.join(cwd,f),{recursive:true})
 git(cwd,'init','-qb','main');setup(cwd);git(cwd,'add','.');git(cwd,'commit','-qm','base')
 const port=String(49000+Math.floor(Math.random()*9000)),origin='http://127.0.0.1:'+port
-const proc=spawn(process.execPath,['app/server.mjs'],{cwd,env:{...process.env,DEEBUFF_PORT:port},windowsHide:true})
+const proc=spawn(process.execPath,['app/server.mjs'],{cwd,env:{...process.env,DEEBUFF_PORT:port,DEEBUFF_DEVICES_DIR:path.join(cwd,'devices'),DEEBUFF_DEVICE_SELFTEST:'1'},windowsHide:true})
 const run=(...args)=>cli(cwd,process.execPath,'dispatch.mjs',...args)
 async function state(){return (await fetch(origin+'/state')).json()}
 async function post(action,extras={},status=200,source=origin){
@@ -51,5 +51,24 @@ try{
  assert.match(patch,/fictional change/)
  await post('accept',{sha:'invalid'},409)
  assert.equal((await post('accept',{sha})).items.at(-1).status,'done')
+ for(const name of ['alienware','legion']){
+  const r=await fetch(origin+'/devices/'+name),v=await r.json()
+  assert.equal(r.status,200);assert.equal(v.paired,false);assert.equal(v.status,'closed')
+  assert.match(v.desktop,new RegExp(name+'\\.curl'))
+ }
+ assert.equal((await state()).reports.length,0)
+ const device=(name,action)=>fetch(origin+'/devices/'+name,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({action})})
+ const waitDevice=async(name,status)=>{for(let i=0;i<80;i++){const v=await (await fetch(origin+'/devices/'+name)).json();if(v.status===status)return v;await new Promise(r=>setTimeout(r,100))}throw Error(name+' did not reach '+status)}
+ assert.equal((await device('legion','start')).status,200)
+ assert.equal((await waitDevice('legion','open')).status,'open')
+ const blocked=await device('alienware','start'),body=await blocked.json()
+ assert.equal(blocked.status,409);assert.match(body.error,/Close the other device/)
+ assert.equal((await device('legion','stop')).status,200)
+ await waitDevice('legion','closed')
+ assert.equal((await device('alienware','start')).status,200)
+ assert.equal((await waitDevice('alienware','open')).status,'open')
+ assert.equal((await device('alienware','stop')).status,200)
+ await waitDevice('alienware','closed')
+ console.log('PASS per-device routes, isolated profiles and one-window transfer guard')
  console.log('PASS private origin, scoped cards, assignment, live update, reply, resume, pinned review and local integration')
 }finally{proc.kill()}
