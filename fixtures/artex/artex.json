@@ -1,0 +1,144 @@
+{
+  "schema": "deebuff.artex-fixture/1",
+  "fictional": true,
+  "notice": "Fictional demonstration data. All people, repositories, paths and history are invented.",
+  "generatedAt": "2026-12-16T00:00:00Z",
+  "project": {
+    "id": "artex",
+    "name": "Artex",
+    "upstream": {
+      "id": "up-1",
+      "label": "upstream/artex",
+      "url": "https://example.invalid/artex/artex"
+    },
+    "task": {
+      "id": "task-coast-palette",
+      "title": "Add a coastline palette",
+      "goal": "Give coastal map tiles their own colour stops.",
+      "state": "unfinished"
+    }
+  },
+  "checkouts": [
+    {
+      "id": "co-upstream",
+      "device": "studio-pc",
+      "path": "D:/work/artex",
+      "fork": null,
+      "branch": "main",
+      "clean": true,
+      "lastSeen": "2026-12-15T18:40:00Z"
+    },
+    {
+      "id": "co-fern",
+      "device": "travel-laptop",
+      "path": "D:/work/artex-fern",
+      "fork": "fork-fern",
+      "branch": "coast-palette",
+      "clean": false,
+      "lastSeen": "2026-12-15T21:05:00Z"
+    },
+    {
+      "id": "co-rove",
+      "device": "bench-pc",
+      "path": "D:/work/artex-rove",
+      "fork": "fork-rove",
+      "branch": "land-tint",
+      "clean": true,
+      "lastSeen": "2026-12-11T10:20:00Z"
+    }
+  ],
+  "contributions": [
+    {
+      "id": "c-base-map",
+      "projectId": "artex",
+      "kind": "commit",
+      "repository": "upstream",
+      "fork": null,
+      "checkoutId": "co-upstream",
+      "branch": "main",
+      "commit": "11a4c0de0f0a1b2c3d4e5f60718293a4b5c6d7e8",
+      "author": "Mika",
+      "title": "Draw the base map",
+      "state": "merged",
+      "pushed": true,
+      "linkedQuestionIds": [],
+      "observedAt": "2026-12-09T12:00:00Z"
+    },
+    {
+      "id": "c-fern-coast",
+      "projectId": "artex",
+      "kind": "commit",
+      "repository": "fork-fern",
+      "fork": "fork-fern",
+      "checkoutId": "co-fern",
+      "branch": "coast-palette",
+      "commit": "22b5d1ef1a2b3c4d5e6f708192a3b4c5d6e7f809",
+      "author": "Fern",
+      "title": "Add coast palette entries",
+      "state": "unfinished",
+      "pushed": true,
+      "linkedQuestionIds": ["q-coast-base"],
+      "observedAt": "2026-12-14T16:30:00Z"
+    },
+    {
+      "id": "c-rove-tint",
+      "projectId": "artex",
+      "kind": "commit",
+      "repository": "fork-rove",
+      "fork": "fork-rove",
+      "checkoutId": "co-rove",
+      "branch": "land-tint",
+      "commit": "33c6e2fa2b3c4d5e6f708192a3b4c5d6e7f8091a",
+      "author": "Rove",
+      "title": "Replace the palette loader",
+      "state": "proposed",
+      "pushed": true,
+      "linkedQuestionIds": [],
+      "observedAt": "2026-12-11T10:15:00Z"
+    },
+    {
+      "id": "c-fern-local-edit",
+      "projectId": "artex",
+      "kind": "unpushed-edit",
+      "repository": "fork-fern",
+      "fork": "fork-fern",
+      "checkoutId": "co-fern",
+      "branch": "coast-palette",
+      "files": ["src/palette/coast.json"],
+      "summary": "Adjust three coast colour stops. Not committed or pushed.",
+      "state": "local-only",
+      "pushed": false,
+      "linkedQuestionIds": ["q-coast-base"],
+      "observedAt": "2026-12-15T21:05:00Z"
+    }
+  ],
+  "questions": [
+    {
+      "id": "q-coast-base",
+      "contributionId": "c-fern-coast",
+      "author": "Fern",
+      "askedAt": "2026-12-07T09:15:00Z",
+      "preview": "Should coastal tiles keep the base palette, or replace it with the new coast stops?",
+      "answers": [],
+      "unanswered": true
+    }
+  ],
+  "recovery": {
+    "unfinishedContributionId": "c-fern-coast",
+    "localEditId": "c-fern-local-edit",
+    "location": "src/palette/coast.json",
+    "checkoutId": "co-fern",
+    "branch": "coast-palette",
+    "questionId": "q-coast-base",
+    "nextAction": {
+      "id": "act-ask-owner",
+      "text": "Ask the task owner to answer the coast question. Then commit and push the local edit on fork-fern/coast-palette."
+    },
+    "targetSeconds": 15,
+    "timedUiTest": {
+      "status": "pending",
+      "owner": "human",
+      "reason": "Needs a person to run the later UI with this fixture and time it. Not yet observed."
+    }
+  }
+}
