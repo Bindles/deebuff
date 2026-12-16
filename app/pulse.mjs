@@ -145,7 +145,7 @@ export function pulse(file,read,roots,generate=infer){
   drain()
  },60000).unref()
  watch();save();setImmediate(drain)
- return {watch,action,delta,stream(res){clients.add(res);res.write('data: '+db.seq+'\n\n');res.on('close',()=>clients.delete(res))},
+ return {watch,action,delta,wake(kind){for(const c of clients)c.write('event: '+kind+'\ndata: 1\n\n')},stream(res){clients.add(res);res.write('data: '+db.seq+'\n\n');res.on('close',()=>clients.delete(res))},
  state:()=>({...db,jobs:db.jobs.slice().reverse(),events:db.events.slice(-10).reverse(),watching:watchers.size}),
  close(){clearInterval(clock);clearTimeout(timer);for(const w of watchers.values())w.close();for(const c of clients)c.end()}}
 }

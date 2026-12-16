@@ -1,9 +1,10 @@
+import {announce} from './alerts.js'
 const $=id=>document.getElementById(id)
 const safe=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'})
 const date=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
 const needs=r=>['review','blocked'].includes(r.state)
-let rows=[],mode='Latest',limit=5,version='',stale=false
+let serial=0,rows=[],mode='Latest',limit=5,version='',stale=false
 const projects=()=>rows.filter(r=>!$('scope').value||r.project.toLowerCase()===$('scope').value)
 const seen=()=>Number(localStorage.getItem('seen/'+$('scope').value)||0)
 const filters={'Latest':()=>true,'Needs me':needs,'Builds':r=>r.kind==='Build','New':r=>Date.parse(r.at)>seen()}
@@ -20,17 +21,19 @@ function draw(){
  $('stream').innerHTML=list.slice(0,limit).map(r=>{
   const action=r.link==='#backlog'?'View queue':r.kind==='Local review'?'View review':r.state==='review'?'Review code':r.kind==='Desktop'?'Open inbox':'Open card'
   const facts=[r.project,r.id?'DB-'+r.id:r.kind,r.duration,r.sha].filter(Boolean).map(safe).join('  ·  ')
-  return '<details class="entry '+(needs(r)?'attention':'')+'" data-key="'+safe(r.key)+'" '+(open.has(r.key)?'open':'')+'><summary><span class="person"><i class="avatar '+(r.source==='Legion'?'purple':r.source==='Alienware'?'blue':'')+'">'+safe(r.source?.[0])+'</i>'+safe(r.source)+'</span><span class="subject"><b>'+safe(r.title)+'</b><small>'+facts+'</small></span><span class="stage ' + (r.state==='done'?'completed':'')+'">'+safe(r.label)+'</span><time>'+safe(date(r.at))+'</time><span class="arrow">⌄</span></summary><div class="story"><p>'+safe(r.description)+'</p>'+r.events.map(e=>'<div class="step"><time>'+safe(clock(e.at))+'</time><b>'+safe(e.label)+'</b><span>'+safe(e.text)+'</span></div>').join('')+'<a class="projects" href="'+safe(r.link)+'">'+action+' ↗</a></div></details>'
+  const decide=r.id&&['review','blocked','active'].includes(r.state)?'<button class="primary" data-decide="'+safe(r.id)+'">'+(r.state==='review'?'Review diff':'Respond')+'</button> ':''
+  return '<details class="entry '+(needs(r)?'attention':'')+'" data-key="'+safe(r.key)+'" '+(open.has(r.key)?'open':'')+'><summary><span class="person"><i class="avatar '+(r.source==='Legion'?'purple':r.source==='Alienware'?'blue':'')+'">'+safe(r.source?.[0])+'</i>'+safe(r.source)+'</span><span class="subject"><b>'+safe(r.title)+'</b><small>'+facts+'</small></span><span class="stage ' + (r.state==='done'?'completed':'')+'">'+safe(r.label)+'</span><time>'+safe(date(r.at))+'</time><span class="arrow">⌄</span></summary><div class="story"><p>'+safe(r.description)+'</p>'+r.events.map(e=>'<div class="step"><time>'+safe(clock(e.at))+'</time><b>'+safe(e.label)+'</b><span>'+safe(e.text)+'</span></div>').join('')+decide+'<a class="projects" href="'+safe(r.link.replace('http://127.0.0.1:47831/','/board'))+'">'+action+' ↗</a></div></details>'
  }).join('')||'<p class="empty">'+(mode==='Needs me'?'No decisions waiting.':mode==='New'?'You’re caught up.':'No activity yet.')+'</p>'
  $('moreRows').hidden=list.length<=limit
 }
 async function refresh(){
  try{
-  const res=await fetch('/updates')
+  const seq=++serial,res=await fetch('/updates')
   if(!res.ok)throw Error()
   const next=await res.json(),v=JSON.stringify(next)
+  if(seq!==serial)return
   if(v===version&&!stale)return
-  version=v;stale=false;rows=next
+  version=v;stale=false;rows=next;announce(rows)
   const chosen=$('scope').value
   const names=new Map(rows.map(r=>[r.project.toLowerCase(),r.project]))
   $('scope').innerHTML='<option value="">All projects</option>'+[...names].map(([k,v])=>'<option value="'+safe(k)+'">'+safe(v)+'</option>').join('')
@@ -56,4 +59,42 @@ $('brief').onclick=async()=>{
  catch{$('fresh').textContent='Clipboard unavailable'}
 }
 refresh()
-setInterval(refresh,4500)
+window.addEventListener('refresh-feed',refresh)
+setInterval(refresh,60000)
+window.addEventListener('show-entry',({detail})=>{
+ $('scope').value='';mode='Latest';limit=Math.max(5,rows.findIndex(r=>r.key===detail)+1);draw()
+ const element=Array.from(document.querySelectorAll('.entry')).find(d=>d.dataset.key===detail)
+ if(element){element.open=true;element.scrollIntoView({block:'center'})}
+})
+let pinned
+$('dismissDecision').onclick=()=>$('decision').close()
+$('stream').addEventListener('click',async e=>{
+ const id=e.target.dataset.decide
+ if(!id)return
+ pinned=null
+ $('decision').showModal()
+ $('decisionTitle').textContent='DB-'+id
+ $('patch').hidden=true;$('evidenceText').textContent='Loading…'
+ $('inspectCard').href='/board#DB-'+id;$('confirmDecision').disabled=true
+ $('reason').value='';$('decisionError').textContent=''
+ try{
+  const item=await window.post({action:'decision',decision:{action:'inspect',id}})
+  if(!$('decision').open||$('inspectCard').hash!=='#DB-'+id)return
+  $('decisionTitle').textContent='DB-'+id+' · '+item.status
+  $('evidenceText').textContent=[item.title,item.note,item.proof].filter(Boolean).join('\n')
+  $('patch').hidden=!item.patch;$('patch').textContent=item.patch||''
+  const action=item.status==='review'?'accept':item.status==='blocked'?'revise':'reply'
+  $('confirmDecision').textContent={accept:'Accept and integrate',revise:'Reply and resume',reply:'Save reply'}[action]
+  pinned={action,id,sha:item.sha,version:item.version}
+  $('confirmDecision').disabled=false
+ }catch(err){$('decisionError').textContent=err.message}
+})
+$('confirmDecision').onclick=async()=>{
+ if(!pinned||!$('reason').value.trim()){$('decisionError').textContent='Add evidence or feedback first.';return}
+ if(pinned.action==='accept'&&!confirm('Integrate this exact commit into local main?'))return
+ $('confirmDecision').disabled=true
+ try{
+  await window.post({action:'decision',decision:{...pinned,message:$('reason').value}})
+  $('decision').close();refresh()
+ }catch(err){$('decisionError').textContent=err.message;$('confirmDecision').disabled=false}
+}

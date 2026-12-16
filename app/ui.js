@@ -1,4 +1,5 @@
 const $=id=>document.getElementById(id)
+if(location.port==='47831')$('homeLink').href='http://127.0.0.1:47830/'
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const groups={'In flight':['review','active','blocked'],'Needs me':['blocked','review'],Ready:['ready'],Completed:['done'],All:['review','blocked','active','ready','waiting','done','superseded']}
 const labels={superseded:'Superseded',review:'Needs review',active:'Assigned',blocked:'Blocked',ready:'Ready',waiting:'Waiting',done:'Integrated'}
@@ -155,7 +156,7 @@ async function checkLegion(action){
 $('pairState').onclick=e=>{if(e.target.dataset.pair)checkLegion(e.target.dataset.pair)}
 $('verify').onclick=()=>checkLegion('manual')
 $('devices').onclick=()=>{lastTest=null;$('legion').showModal();checkLegion()}
-$('legion').onclose=()=>{clearTimeout(poll);if(location.hash==='#legion')history.replaceState(null,'','/')}
+$('legion').onclose=()=>{clearTimeout(poll);if(location.hash==='#legion')history.replaceState(null,'',location.pathname)}
 function showLegion(){if(location.hash==='#legion'&&!$('legion').open)$('devices').click()}
 window.addEventListener('hashchange',showLegion)
 showLegion()
@@ -233,7 +234,7 @@ $('linuxBox').onclick=e=>{
 $('linuxOpen').onclick=()=>openLinux('alienware')
 $('legionOpen').onclick=()=>openLinux('legion')
 document.addEventListener('click',e=>{if(['linuxTest','legionTest'].includes(e.target.id)){const i=current();openLinux(e.target.id==='legionTest'?'legion':'alienware');$('projectName').value='Deebuff';$('projectTask').value='DB-'+i.id+' · '+i.title+'\n'+i.task+'\nAcceptance: '+i.proof+'\nRead-only assessment only. No source changes without an assigned checkout. Report blockers and checks.'}})
-$('linuxBox').onclose=()=>{deviceDrafts.set(linuxDevice,{project:$('projectName').value,task:$('projectTask').value});clearTimeout(linuxTimer);if(['#alienware','#legion-desktop'].includes(location.hash.split('?')[0]))history.replaceState(null,'','/')}
+$('linuxBox').onclose=()=>{deviceDrafts.set(linuxDevice,{project:$('projectName').value,task:$('projectTask').value});clearTimeout(linuxTimer);if(['#alienware','#legion-desktop'].includes(location.hash.split('?')[0]))history.replaceState(null,'',location.pathname)}
 function linuxHash(){
  const hash=location.hash.split('?')[0],device=hash==='#legion-desktop'?'legion':hash==='#alienware'?'alienware':null
  if(device&&!$('linuxBox').open){

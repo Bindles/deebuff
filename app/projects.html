@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Deebuff · Control room</title><link rel="stylesheet" href="/style.css">
-<body id="control"><header><div class="wrap row"><b class="brand"><i></i>Deebuff</b><span class="fill"></span><small id="network">Connecting…</small><a class="projects" href="http://127.0.0.1:47831/">Delivery board ↗</a></div></header>
+<title>Deebuff · Control room</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/prism.css">
+<body id="control"><header><div class="wrap row"><b class="brand"><svg width="37" height="37" viewBox="0 0 40 40" fill="none"><defs><linearGradient id="sun" x2="1" y2="1"><stop stop-color="#8affdb"/><stop offset=".34" stop-color="#89abff"/><stop offset=".67" stop-color="#ea85ff"/><stop offset="1" stop-color="#ffce75"/></linearGradient></defs><path d="M5 7h18L36 20 23 33H5l9-13z" stroke="url(#sun)" stroke-width="5" stroke-linejoin="round"/><path d="m20 14 6 6-6 6" stroke="white" stroke-width="3"/></svg>Deebuff</b><span class="fill"></span><small id="network">Connecting…</small><a class="projects" href="/board">Board ↗</a><button id="bell" aria-label="Notification settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM9 20q3 4 6 0"/><circle cx="18" cy="5" r="4" fill="#fa89bf" stroke="#161523"/></svg> Alerts</button></div></header>
 <main class="wrap">
 <div class="headline row"><h1>Control room</h1><span class="fill"></span><button id="pause">Pause reviews</button><button id="assign">Delegate review</button><button class="primary" id="build">＋ Build a feature</button></div>
+<div class="telemetry"><span id="connected">Checking writers</span><span id="countdown"></span><span id="usage"></span><span>Local inference</span></div>
 <div class="stations"><article id="local"></article><div id="remotes"></div></div>
 <section class="journal" aria-label="Activity">
 <div class="row"><h2>Activity</h2><small id="fresh" role="status"></small><span class="fill"></span><button id="catchup">Mark seen</button><button id="brief">Copy update</button></div>
@@ -28,4 +29,7 @@
 <label>What do you need?<textarea rows="5" id="task" maxlength="5000" required placeholder="Describe the decision or review you need…"></textarea></label>
 <div class="row"><button type="button" id="useNote">Use next step</button><button type="button" id="quick">Review Git status</button></div>
 <div id="options"><label><input type="checkbox" id="diffOpt"> Include a local source diff excerpt</label><br><label><input type="checkbox" id="follow" checked> Recheck once if files change during review</label></div><small id="mode"></small><p id="problem" role="alert"></p><button class="primary" id="submit"></button></form></dialog>
+<dialog id="preferences"><form method="dialog" class="stack"><div class="row"><h2>Notifications</h2><span class="fill"></span><button>Close</button></div><p>Get notified about blockers, submissions and results. No inference needed.</p><label><input type="checkbox" id="quiet"> Mute all alerts on this device</label><button type="button" id="desktop">Enable desktop alerts</button><small id="permission"></small></form></dialog>
+<dialog id="decision"><div class="stack"><div class="row"><h2 id="decisionTitle">Review</h2><span class="fill"></span><button id="dismissDecision">Close</button></div><p id="evidenceText"></p><pre id="patch"></pre><textarea id="reason" maxlength="1200" placeholder="Enter verification evidence or feedback" aria-label="Verification evidence or feedback"></textarea><small id="decisionError" role="alert"></small><div class="row"><a class="projects" id="inspectCard">Full card ↗</a><span class="fill"></span><button id="confirmDecision" class="primary">Save</button></div></div></dialog>
+<button id="notice" role="status" hidden><b></b><span></span></button>
 <div hidden id="toast" role="status"></div><script src="/projects.js"></script><script type="module" src="/feed.js"></script></body></html>

@@ -27,7 +27,7 @@ function render(){
   const id=key(g[0]),title=g[0].name
   const seen=g.filter(r=>!r.missing)
   const totals=seen.map(r=>[r.trackedChanges,r.untrackedFiles,r.unpushedCommits].map(n=>n??'?').join('/')).join(',')
-  const link=(name,label)=>'<a class="projects" href="http://127.0.0.1:47831/#'+name+'?project='+esc(encodeURIComponent(title))+'&amp;counts='+encodeURIComponent(totals)+'">'+label+' ↗</a>'
+  const link=(name,label)=>'<a class="projects" href="/board#'+name+'?project='+esc(encodeURIComponent(title))+'&amp;counts='+encodeURIComponent(totals)+'">'+label+' ↗</a>'
   return '<article class="stack"><div class="row"><h2>'+esc(title)+'</h2><span class="fill"></span><small>'+(g.length>1?g.length+' related checkouts':'')+'</small></div>'+g.map(r=>{
    const counts=r.trackedChanges==null?'Status unknown':(r.trackedChanges+' tracked · '+r.untrackedFiles+' new')
    return '<div class="callout stack"><small>'+esc(data.roots?.[r.rootIndex]?.name)+' / '+esc(r.relativePath||r.name)+'</small><b>'+esc(r.branch||r.head?.slice(0,8)||'No commits')+'</b><span class="'+(r.missing||dirty(r)?'gold':'green')+'">'+(r.missing?'Missing from scan · '+date(r.observedAt):counts+(r.unpushedCommits==null?' · Push unknown':' · '+r.unpushedCommits+' ahead'))+'</span><small>Commit · '+date(r.lastCommitAt)+(r.changedAt?' · Change seen '+date(r.changedAt):'')+'</small></div>'
@@ -48,7 +48,8 @@ $('search').oninput=render
 $('scan').onclick=()=>load('scan')
 $('watch').onclick=()=>load(data?.end>Date.now()?'stop':'watch')
 load()
-setInterval(()=>load(),4000)
+window.addEventListener('focus',()=>load())
+setInterval(()=>load(),120000)
 let pulse,notice
 function toast(text){
  $('toast').textContent=text;$('toast').hidden=false;clearTimeout(notice);notice=setTimeout(()=>$('toast').hidden=true,5500)
@@ -61,12 +62,19 @@ async function post(body){
 }
 const latestTime=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})
 function station(title,badge,text,meta,color){
- return '<div class="row"><b>'+esc(title)+'</b><span class="fill"></span><small class="'+color+'">'+esc(badge)+'</small></div><p>'+esc(text)+'</p><small>'+esc(meta)+'</small>'
+ const art={
+  'This PC':'<path d="M16 1l4 10 11 5-11 4-4 11-4-11-11-4 11-5z"/><circle cx="26" cy="5" r="2"/>',
+  Alienware:'<path d="M3 13Q4 1 16 2t13 11Q29 23 16 30 3 23 3 13Z"/><path d="M8 13q6 1 6 7-6 0-6-7Zm16 0q-6 1-6 7 6 0 6-7Z" fill="currentColor"/>',
+  Legion:'<path d="M4 5l8 4 4 10 4-10 8-4-3 15-9 9-9-9z"/><path d="m4 5 12 7L28 5M16 19v10"/>'
+ }
+ const icon='<span class="sigil"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">'+art[title]+'</svg></span>'
+ return '<div class="row">'+icon+'<b>'+esc(title)+'</b><span class="fill"></span><small class="'+color+'">'+esc(badge)+'</small></div><p>'+esc(text)+'</p><small>'+esc(meta)+'</small>'
 }
 async function fleet(){
  try{
   const devices=await (await fetch('/fleet')).json()
   if(!devices.length)throw Error()
+  window.lastFleet=devices;window.dispatchEvent(new CustomEvent('fleet-update',{detail:devices}))
   $('remotes').innerHTML=devices.map(d=>{
    const waiting=d.stage==='Ready to fetch'
    const label=d.name==='alienware'?'Alienware':'Legion'
@@ -76,16 +84,16 @@ async function fleet(){
     const merged=d.delivery==='done'
     const phase=merged?(w.online?'Ready for work':'Offline'):ready?'Review code':!w.armed?'Stopped':d.status!=='open'?'Window closed':w.state==='blocked'?'Blocked':!w.online?(w.seen?'Disconnected':'Start once'):{queued:'Queued',writing:'Writing code',generating:'Generating',review:'Idle'}[w.state]||w.state
     const meta=w.error||(ready?'Open diff to verify':!w.armed?'Session ended':w.online?'Last contact · '+w.age:'In Desktop, type '+(d.name==='legion'?'Deebuff':'/deebuff'))
-    return '<article class="worker"><a href="http://127.0.0.1:47831/#DB-'+esc(w.card)+'">'+station(label,phase,(merged?'✓ ':'')+w.title.replace(/^Implement (\w+)\([^)]*\).*/,(_,name)=>name.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase())),'DB-'+w.card+'  ·  '+meta,w.online||ready?'green':'gold')+'</a><div class="row"><div class="meter '+(w.online?'connected':'')+'"><span></span><span></span><span></span></div><span class="fill"></span>'+(w.armed?'<button data-stop="'+d.name+'">Stop writer</button>':'')+'</div></article>'
+    return '<article class="worker"><a href="/board#DB-'+esc(w.card)+'">'+station(label,phase,(merged?'✓ ':'')+w.title.replace(/^Implement (\w+)\([^)]*\).*/,(_,name)=>name.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase())),'DB-'+w.card+'  ·  '+meta,w.online||ready?'green':'gold')+'</a><div class="row"><div class="meter '+(w.online?'connected':'')+'"><span></span><span></span><span></span></div><span class="fill"></span>'+(w.armed?'<button data-stop="'+d.name+'">Stop writer</button>':'')+'</div></article>'
    }
    const state=d.status!=='open'?'Closed':waiting?'Needs Desktop start':d.stage
    const meta=(d.last?'Last report '+d.last.kind+' · '+latestTime(d.last.at)+'   /   ':'')+d.queued+' more queued'
-   return '<a href="http://127.0.0.1:47831/#'+(d.name==='legion'?'legion-desktop':'alienware')+'">'+station(label,state,d.title||'No assignment',meta,waiting||state==='BLOCKED'?'gold':'green')+'</a>'
+   return '<a href="/board#'+(d.name==='legion'?'legion-desktop':'alienware')+'">'+station(label,state,d.title||'No assignment',meta,waiting||state==='BLOCKED'?'gold':'green')+'</a>'
   }).join('')
   const jobs=await (await fetch('/builds')).json()
   $('backlog').hidden=!jobs.length
   $('backlog').innerHTML=jobs.map(j=>'<div class="row"><small class="gold">'+(j.state==='waiting'?'Waiting for a free writer':j.state==='blocked'?'Check board · DB-'+esc(j.id):'Assigning')+'</small><b>'+esc(j.task.slice(0,76))+'</b><span class="fill"></span>'+(j.state==='waiting'?'<button data-remove="'+j.key+'">Remove</button>':'')+'</div>').join('')
- }catch{$('remotes').textContent='Desktop coordinator offline'}
+ }catch{$('connected').textContent='Coordinator offline';$('countdown').textContent='';$('remotes').textContent='Desktop coordinator offline'}
 }
 async function activity(){
  const d=await (await fetch('/pulse')).json()
@@ -94,6 +102,7 @@ async function activity(){
  $('pause').textContent=d.paused?'Resume reviews':'Pause reviews'
  $('local').innerHTML=station('This PC',active?'Running':d.paused?'Paused':count?'Queued':d.jobs.some(j=>j.state==='waiting for game')?'Game priority':'Idle',active?.task||'Qwen · Local review',count+' queued   /   No paid API calls','green')
  const opened=new Set([...document.querySelectorAll('#activity details[open]')].map(e=>e.id))
+ $('usage').textContent=d.jobs.filter(j=>j.state==='done').length+' local reviews'
  $('activity').innerHTML=d.jobs.map(j=>{
   const busy=['queued','running','waiting for game'].includes(j.state)
   return '<details id="job-'+j.key+'" '+(opened.has('job-'+j.key)?'open':'')+'><summary><span class="'+(j.state==='blocked'?'gold':'green')+'">'+esc(j.state)+'</span> '+esc(j.project)+' · '+esc(j.task.length>62?j.task.slice(0,62)+'…':j.task)+'</summary><small>'+date(j.at)+(j.bytes?' · Diff excerpt':'')+(j.rechecked?' · Recheck queued':'')+(j.tokens?' · '+j.tokens+' tokens':'')+'</small><p>'+esc(j.task)+'</p><p>'+esc(j.answer||'')+'</p>'+(j.newer?'<small class="gold">Newer edits available.</small>':'')+(busy?'<button data-cancel="'+j.key+'">Cancel</button>':'<button data-retry="'+j.key+'">Review again</button>')+'</details>'
@@ -138,10 +147,13 @@ $('activity').onclick=e=>{
  if(retry){const j=pulse.jobs.find(j=>j.key===retry);compose(j.id,j.task,j.diff)}
 }
 const live=new EventSource('/live')
-live.onmessage=()=>{$('network').textContent='●  Live';activity().catch(()=>{$('network').textContent='Reconnecting'})}
+live.onmessage=()=>{window.dispatchEvent(new Event('refresh-feed'));$('network').textContent='●  Live';activity().catch(()=>{$('network').textContent='Reconnecting'})}
 live.onerror=()=>{$('network').textContent='Offline · retrying'}
 fleet()
-setInterval(fleet,6000)
+live.addEventListener('inventory',()=>load())
+live.addEventListener('devices',fleet)
+live.addEventListener('board',()=>{fleet();window.dispatchEvent(new Event('refresh-feed'))})
+setInterval(fleet,60000)
 $('build').onclick=()=>{$('buildError').textContent='';$('buildBox').showModal()}
 $('dismiss').onclick=()=>$('buildBox').close()
 $('buildForm').onsubmit=async e=>{
@@ -159,3 +171,4 @@ $('backlog').onclick=async e=>{
 $('remotes').onclick=async e=>{
  if(e.target.dataset.stop&&confirm('Stop this writer? Starting again requires Desktop on that PC.'))try{await post({action:'stopBuild',peer:e.target.dataset.stop});fleet()}catch(err){toast(err.message)}
 }
+

@@ -1,3 +1,5 @@
+import {trusted,boardRoute} from './routes.mjs'
+import {boardLink,reviewAction} from './board-link.mjs'
 import {updates,summary} from './updates.mjs'
 import {attentionRank} from './modules/alienware-23/index.mjs'
 import {contactAge} from './modules/legion-24/index.mjs'
@@ -33,6 +35,7 @@ export function serve(){
  let db=fs.existsSync(store)?JSON.parse(fs.readFileSync(store)):{rows:[],end:Date.now()+duration}
  const buildsQueue=builds(root)
  const agent=pulse(path.join(root,'.git','deebuff','pulse.json'),()=>db,folders)
+ const board=boardLink(kind=>agent.wake(kind))
  let busy=false,issue=''
  async function refresh(){
   if(busy)return
@@ -46,21 +49,25 @@ export function serve(){
    db=next;agent.watch()
    issue=''
   }catch{issue='Scan interrupted. Showing the last saved results.'}
-  finally{busy=false}
+  finally{busy=false;agent.wake('inventory')}
  }
  const server=http.createServer(async(req,res)=>{
   const send=(code,type,data)=>{if(res.headersSent||res.destroyed)return;res.writeHead(code,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff'});res.end(data)}
-  if(req.headers.host!==host||req.headers.origin&&req.headers.origin!=='http://'+host)return send(403,'text/plain','Local only')
-  if(req.method==='POST'&&req.url==='/delegate'&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'){
+  if(!trusted(req,root))return send(403,'text/plain','Unrecognized address')
+  if(boardRoute(req,res))return
+  if(req.method==='POST'&&req.url==='/delegate'&&req.headers['content-type']==='application/json'){
    try{
     let text='';req.setEncoding('utf8')
     for await(const part of req){text+=part;if(text.length>9000)throw Error('Task too long')}
     const body=JSON.parse(text)
+    if(body.action==='decision')return send(200,'application/json',JSON.stringify(await reviewAction(body.decision)))
     const service=['newBuild','removeBuild','stopBuild'].includes(body.action)?buildsQueue:agent
-    return send(200,'application/json',JSON.stringify(await service.action(body)))
+    const answer=await service.action(body)
+    if(service===buildsQueue)agent.wake('board')
+    return send(200,'application/json',JSON.stringify(answer))
    }catch(e){return send(409,'application/json',JSON.stringify({error:e.message}))}
   }
-  if(req.method==='POST'&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'&&['/scan','/watch','/stop'].includes(req.url)){
+  if(req.method==='POST'&&req.headers['content-type']==='application/json'&&['/scan','/watch','/stop'].includes(req.url)){
    if(req.url!=='/scan'){
     db.end=req.url==='/watch'?Date.now()+duration:0
     fs.writeFileSync(store,JSON.stringify(db));agent.watch()
@@ -81,8 +88,7 @@ export function serve(){
    }
    if(['/fleet','/history','/updates','/status'].includes(req.url)){
     try{
-     const r=await fetch('http://127.0.0.1:47831/state',{redirect:'error',signal:AbortSignal.timeout(2000)})
-     const {devices,reports,items}=await r.json()
+     const {devices,reports,items}=await board.read()
      if(req.url==='/updates'||req.url==='/status'){
       const rows=updates({devices,reports,items},agent.state().jobs,buildsQueue.view())
       if(req.url==='/status')return send(200,'text/plain',summary(rows))
@@ -100,13 +106,13 @@ export function serve(){
     }catch{return send(503,'application/json','[]')}
    }
    if(req.url==='/data')return send(200,'application/json',JSON.stringify({...db,busy,issue}))
-   const asset=new Map([['/',['projects.html','text/html']],['/projects.js',['projects.js','text/javascript']],['/feed.js',['feed.js','text/javascript']],['/style.css',['style.css','text/css']]]).get(req.url)
+   const asset=new Map([['/',['projects.html','text/html']],['/projects.js',['projects.js','text/javascript']],['/feed.js',['feed.js','text/javascript']],['/alerts.js',['alerts.js','text/javascript']],['/prism.css',['prism.css','text/css']],['/types.js',['modules/alienware-30/index.mjs','text/javascript']],['/time.js',['modules/legion-31/index.mjs','text/javascript']],['/style.css',['style.css','text/css']]]).get(req.url)
    if(asset)return send(200,asset[1],fs.readFileSync(path.join(root,'app',asset[0])))
   }
   send(404,'text/plain','Unavailable')
  })
- server.on('error',e=>{agent.close();console.warn('Project view',e.code)})
- server.on('close',()=>{buildsQueue.close();agent.close()})
+ server.on('error',e=>{board.close();buildsQueue.close();agent.close();console.warn('Project view',e.code)})
+ server.on('close',()=>{board.close();buildsQueue.close();agent.close()})
  server.listen(47830,'127.0.0.1',()=>{
   if(db.end>Date.now())refresh()
   setInterval(()=>{if(db.end>Date.now()&&(!db.at||Date.now()-Date.parse(db.at)>=900000))refresh()},60000).unref()
