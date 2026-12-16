@@ -70,17 +70,28 @@ async function fleet(){
   $('remotes').innerHTML=devices.map(d=>{
    const waiting=d.stage==='Ready to fetch'
    const label=d.name==='alienware'?'Alienware':'Legion'
+   const w=d.writer
+   if(w?.card){
+    const ready=w.state==='review'&&d.delivery==='review'
+    const merged=d.delivery==='done'
+    const phase=merged?'Integrated':ready?'Review code':!w.armed?'Stopped':d.status!=='open'?'Window closed':w.state==='blocked'?'Blocked':!w.online?(w.seen?'Disconnected':'Start once'):{queued:'Queued',writing:'Writing code',generating:'Generating',review:'Idle'}[w.state]||w.state
+    const meta=w.error||(ready?'Open diff to verify':!w.armed?'Session ended':w.online?'Connected · '+latestTime(w.seen):'In Desktop, type '+(d.name==='legion'?'Deebuff':'/deebuff'))
+    return '<article class="worker"><a href="http://127.0.0.1:47831/#DB-'+esc(w.card)+'">'+station(label,phase,w.title,'DB-'+w.card+'  ·  '+meta,w.online||ready?'green':'gold')+'</a><div class="row"><div class="meter '+(w.online?'connected':'')+'"><span></span><span></span><span></span></div><span class="fill"></span>'+(w.armed?'<button data-stop="'+d.name+'">Stop writer</button>':'')+'</div></article>'
+   }
    const state=d.status!=='open'?'Closed':waiting?'Needs Desktop start':d.stage
    const meta=(d.last?'Last report '+d.last.kind+' · '+latestTime(d.last.at)+'   /   ':'')+d.queued+' more queued'
    return '<a href="http://127.0.0.1:47831/#'+(d.name==='legion'?'legion-desktop':'alienware')+'">'+station(label,state,d.title||'No assignment',meta,waiting||state==='BLOCKED'?'gold':'green')+'</a>'
   }).join('')
+  const jobs=await (await fetch('/builds')).json()
+  $('backlog').hidden=!jobs.length
+  $('backlog').innerHTML=jobs.map(j=>'<div class="row"><small class="gold">'+(j.state==='waiting'?'Waiting for a free writer':j.state==='blocked'?'Check board · DB-'+esc(j.id):'Assigning')+'</small><b>'+esc(j.task.slice(0,76))+'</b><span class="fill"></span>'+(j.state==='waiting'?'<button data-remove="'+j.key+'">Remove</button>':'')+'</div>').join('')
  }catch{$('remotes').textContent='Desktop coordinator offline'}
 }
 async function activity(){
  const d=await (await fetch('/pulse')).json()
  pulse=d
  const active=d.jobs.find(j=>j.state==='running'),count=d.jobs.filter(j=>j.state==='queued').length
- $('pause').textContent=d.paused?'Resume queue':'Pause queue'
+ $('pause').textContent=d.paused?'Resume reviews':'Pause reviews'
  $('local').innerHTML=station('This PC',active?'Running':d.paused?'Paused':count?'Queued':d.jobs.some(j=>j.state==='waiting for game')?'Game priority':'Idle',active?.task||'Qwen · Local review',count+' queued   /   No paid API calls','green')
  const opened=new Set([...document.querySelectorAll('#activity details[open]')].map(e=>e.id))
  $('activity').innerHTML=d.jobs.map(j=>{
@@ -131,3 +142,20 @@ live.onmessage=()=>{$('network').textContent='●  Live';activity().catch(()=>{$
 live.onerror=()=>{$('network').textContent='Offline · retrying'}
 fleet()
 setInterval(fleet,6000)
+$('build').onclick=()=>{$('buildError').textContent='';$('buildBox').showModal()}
+$('dismiss').onclick=()=>$('buildBox').close()
+$('buildForm').onsubmit=async e=>{
+ e.preventDefault()
+ $('queueBuild').disabled=true
+ try{
+  await post({action:'newBuild',task:$('goal').value.trim(),proof:$('proof').value.trim(),symbol:$('symbol').value.trim()})
+  $('buildForm').reset();$('buildBox').close();toast('Feature added to the build queue.');fleet()
+ }catch(err){$('buildError').textContent=err.message}
+ finally{$('queueBuild').disabled=false}
+}
+$('backlog').onclick=async e=>{
+ if(e.target.dataset.remove)try{await post({action:'removeBuild',key:e.target.dataset.remove});fleet()}catch(err){toast(err.message)}
+}
+$('remotes').onclick=async e=>{
+ if(e.target.dataset.stop&&confirm('Stop this writer? Starting again requires Desktop on that PC.'))try{await post({action:'stopBuild',peer:e.target.dataset.stop});fleet()}catch(err){toast(err.message)}
+}

@@ -1,3 +1,4 @@
+import {builds} from './builds.mjs'
 import {pulse} from './pulse.mjs'
 import fs from 'node:fs'
 import http from 'node:http'
@@ -25,6 +26,7 @@ export function merge(previous,report){
 }
 export function serve(){
  let db=fs.existsSync(store)?JSON.parse(fs.readFileSync(store)):{rows:[],end:Date.now()+duration}
+ const buildsQueue=builds(root)
  const agent=pulse(path.join(root,'.git','deebuff','pulse.json'),()=>db,folders)
  let busy=false,issue=''
  async function refresh(){
@@ -48,7 +50,9 @@ export function serve(){
    try{
     let text='';req.setEncoding('utf8')
     for await(const part of req){text+=part;if(text.length>9000)throw Error('Task too long')}
-    return send(200,'application/json',JSON.stringify(await agent.action(JSON.parse(text))))
+    const body=JSON.parse(text)
+    const service=['newBuild','removeBuild','stopBuild'].includes(body.action)?buildsQueue:agent
+    return send(200,'application/json',JSON.stringify(await service.action(body)))
    }catch(e){return send(409,'application/json',JSON.stringify({error:e.message}))}
   }
   if(req.method==='POST'&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'&&['/scan','/watch','/stop'].includes(req.url)){
@@ -60,6 +64,7 @@ export function serve(){
    return send(202,'application/json','{}')
   }
   if(req.method==='GET'){
+   if(req.url==='/builds')return send(200,'application/json',JSON.stringify(buildsQueue.view()))
    if(req.url==='/pulse')return send(200,'application/json',JSON.stringify(agent.state()))
    if(req.url==='/live'){
     res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store'})
@@ -72,8 +77,8 @@ export function serve(){
    if(req.url==='/fleet'){
     try{
      const r=await fetch('http://127.0.0.1:47831/state',{redirect:'error',signal:AbortSignal.timeout(2000)})
-     const {devices,reports}=await r.json()
-     return send(200,'application/json',JSON.stringify(devices.map(d=>({...d,last:reports.find(e=>e.device===d.name)}))))
+     const {devices,reports,items}=await r.json()
+     return send(200,'application/json',JSON.stringify(devices.map(d=>({...d,delivery:items.find(c=>c.id===d.writer?.card)?.status,last:reports.find(e=>e.device===d.name)}))))
     }catch{return send(503,'application/json','[]')}
    }
    if(req.url==='/data')return send(200,'application/json',JSON.stringify({...db,busy,issue}))
@@ -83,7 +88,7 @@ export function serve(){
   send(404,'text/plain','Unavailable')
  })
  server.on('error',e=>{agent.close();console.warn('Project view',e.code)})
- server.on('close',()=>agent.close())
+ server.on('close',()=>{buildsQueue.close();agent.close()})
  server.listen(47830,'127.0.0.1',()=>{
   if(db.end>Date.now())refresh()
   setInterval(()=>{if(db.end>Date.now()&&(!db.at||Date.now()-Date.parse(db.at)>=900000))refresh()},60000).unref()

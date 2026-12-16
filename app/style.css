@@ -30,3 +30,8 @@ a.projects{color:var(--green);font-size:15px;text-decoration:none;font-weight:60
 @media(max-width:800px){.stations,.signals{grid-template-columns:1fr;gap:9px}.stations article,.stations a,.signals>div{padding:13px 15px}.stations p{margin:5px 0}#control .headline h1{width:100%}}
 
 #activity summary{white-space:normal;overflow-wrap:anywhere;font-weight:500}#activity summary span{display:inline-block;margin-right:6px;text-transform:capitalize;font-weight:600}.stations small{font-variant-numeric:tabular-nums}
+.stations .worker a{background:none;border:none;padding:0;display:block}.stations .worker a:hover b{color:var(--green)}
+.stations .worker{border-top:2px solid #8496be}.worker button{padding:3px 7px;font-size:12px;font-weight:400;border:none;background:none;color:var(--muted)}
+.worker>.row{margin-top:12px}.meter{display:flex;gap:4px}.meter span{width:25px;height:4px;background:#394455;border-radius:6px}.meter span:first-child{background:#ffd39b}.meter.connected span{background:var(--green)}
+#buildBox{padding:24px;width:min(530px,94vw)}#buildBox textarea,#buildBox input{width:100%;margin-top:7px}#buildError:empty{display:none}
+#backlog .row{padding:10px 16px;font-size:14px;background:#191f28;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}#backlog{border-radius:12px;overflow:hidden}

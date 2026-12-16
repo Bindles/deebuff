@@ -3,8 +3,15 @@
 <title>Deebuff · Control room</title><link rel="stylesheet" href="/style.css">
 <body id="control"><header><div class="wrap row"><b class="brand"><i></i>Deebuff</b><span class="fill"></span><small id="network">Connecting…</small><a class="projects" href="http://127.0.0.1:47831/">Delivery board ↗</a></div></header>
 <main class="wrap">
-<div class="headline row"><h1>Control room</h1><span class="fill"></span><button id="pause">Pause queue</button><button class="primary" id="assign">＋ Delegate</button></div>
+<div class="headline row"><h1>Control room</h1><span class="fill"></span><button id="pause">Pause reviews</button><button id="assign">Delegate review</button><button class="primary" id="build">＋ Build a feature</button></div>
 <div class="stations"><article id="local"></article><div id="remotes"></div></div>
+<section id="backlog" hidden></section>
+<dialog id="buildBox"><form class="stack" id="buildForm"><div class="row"><h2>Build for Deebuff</h2><span class="fill"></span><button type="button" id="dismiss">Close</button></div>
+<small>One JavaScript utility per job. The next available writer gets a private folder. You review the code before it ships.</small>
+<label>What should it do?<textarea id="goal" required maxlength="1200" rows="4" placeholder="Turn a count of waiting tasks into a short label."></textarea></label>
+<label>Give it a test case<textarea id="proof" required maxlength="1200" rows="3" placeholder="0 returns All clear, 1 returns One waiting, 2 returns 2 waiting."></textarea></label>
+<details><summary>Function name · optional</summary><input id="symbol" placeholder="waitingLabel" pattern="[A-Za-z][a-zA-Z0-9]{1,39}"></details>
+<p role="alert" id="buildError"></p><button class="primary" id="queueBuild">Send to next available writer</button></form></dialog>
 <section class="signals"><div><div class="row"><h3>Local reviews</h3><span class="fill"></span><small>Automatic · Read only</small></div><div id="activity"></div></div>
 <div><div class="row"><h3>Live changes</h3><span class="fill"></span><small id="watching"></small></div><div id="changes"></div></div></section>
 <div class="row headline"><h2>My projects</h2><span class="fill"></span><input type="search" id="search" placeholder="Find project, branch or note" aria-label="Search projects"><button id="scan">Refresh</button><button id="watch"></button></div>
