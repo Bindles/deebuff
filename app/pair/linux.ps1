@@ -1,7 +1,7 @@
-param([string]$Store,[switch]$SelfTest)
+param([string]$Store,[ValidateSet('alienware','legion')][string]$Device='alienware',[switch]$SelfTest)
 $ErrorActionPreference='Stop'
 $local='10.0.0.184'
-$peer='10.0.0.157'
+$peer=if($Device -eq 'legion'){'10.0.0.168'}else{'10.0.0.157'}
 $port=47832
 if($SelfTest){$local=$peer='127.0.0.1'; $port=0}
 $cert=[Security.Cryptography.X509Certificates.X509Certificate2]::new((Join-Path $Store 'server.pfx'),'', [Security.Cryptography.X509Certificates.X509KeyStorageFlags]::UserKeySet)
@@ -11,7 +11,7 @@ $listener.Start(3)
 try {
  if(!$SelfTest){
   $helper=Join-Path $PSScriptRoot 'permission.ps1'
-  $arguments=@('-NoProfile','-NonInteractive','-File',('"'+$helper+'"'),'-ReceiverPid',$PID,'-Device','alienware')
+  $arguments=@('-NoProfile','-NonInteractive','-File',('"'+$helper+'"'),'-ReceiverPid',$PID,'-Device',$Device)
   $guard=Start-Process -FilePath "$PSHOME\powershell.exe" -WindowStyle Hidden -Verb RunAs -ArgumentList $arguments -PassThru
  }
  [Console]::WriteLine('READY '+$listener.LocalEndpoint.Port)

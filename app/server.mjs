@@ -15,7 +15,9 @@ const store=file('.git/deebuff')
 if(!fs.existsSync(file('.git/HEAD')))throw Error('Start from the primary checkout')
 fs.mkdirSync(store,{recursive:true})
 const legion=pairing(store)
-const alien=linux(path.join(process.env.LOCALAPPDATA||os.homedir(),'Deebuff','devices','alienware'),false,notify)
+const devicesDir=path.join(process.env.LOCALAPPDATA||os.homedir(),'Deebuff','devices')
+const desktops={alienware:linux(path.join(devicesDir,'alienware'),false,notify),legion:linux(path.join(devicesDir,'legion'),false,notify,'legion')}
+const alien=desktops.alienware
 function snapshot(){
   const ledger=path.join(store,'queue.json')
   const db=fs.existsSync(ledger)?JSON.parse(fs.readFileSync(ledger)):{jobs:{},events:[]}
@@ -61,6 +63,8 @@ const server=http.createServer(async(req,res)=>{
     const url=req.url
     if(req.method==='GET'){
       if(url==='/alienware')return send(200,alien.view())
+      const device=/^\/devices\/(alienware|legion)$/.exec(url)
+      if(device)return send(200,desktops[device[1]].view())
       if(url==='/legion')return send(200,legion.read())
       if(url==='/preview'){
         res.setHeader('Content-Security-Policy',"sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
@@ -82,11 +86,17 @@ const server=http.createServer(async(req,res)=>{
       }
       return send(404,{error:'Unknown view'})
     }
-    if(req.method!=='POST'||!['/action','/legion','/alienware'].includes(url)||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(403,{error:'Invalid request'})
+    if(req.method!=='POST'||!(url==='/action'||url==='/legion'||url==='/alienware'||/^\/devices\/(alienware|legion)$/.test(url))||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(403,{error:'Invalid request'})
     let body='';req.setEncoding('utf8')
     for await(const part of req){body+=part;if(body.length>12000)throw Error('Input too long')}
     const {action,id,message,version,card,sha}=JSON.parse(body)
-    if(url==='/alienware')return send(200,alien.control(action,card))
+    const device=/^\/devices\/(alienware|legion)$/.exec(url)
+    if(url==='/alienware'||device){
+      const name=device?device[1]:'alienware'
+      const other=desktops[name==='legion'?'alienware':'legion']
+      if(action==='start'&&['starting','open'].includes(other.view().status))return send(409,{error:'Close the other device transfer window first.'})
+      return send(200,desktops[name].control(action,card))
+    }
     if(url==='/legion')return send(200,legion.control(action,message))
     const state=snapshot()
     if(state.version!==version)throw Error('Queue changed. Check current status first.')

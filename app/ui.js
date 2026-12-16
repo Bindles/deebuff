@@ -17,7 +17,7 @@ function render(){
  const result=state.reports?.[0]
  if(result){
   $('lastReport').innerHTML='<button id="reportJump" class="row"><span class=green>Alienware · '+esc(result.kind)+'</span><b>'+esc(result.project)+'</b><span class="summary">'+esc(result.text)+'</span><small>'+stamp(result)+' →</small></button>'
-  $('reportJump').onclick=()=>{openLinux();$('inbox').open=true;setTimeout(()=>$('inbox').scrollIntoView(),200)}
+  $('reportJump').onclick=()=>{openLinux('alienware');$('inbox').open=true;setTimeout(()=>$('inbox').scrollIntoView(),200)}
  }
  const old=$('message'),focused=old&&document.activeElement===old,pos=old?.selectionStart
  const opened=new Set([...document.querySelectorAll('details[open]')].map(d=>d.id))
@@ -156,11 +156,12 @@ function showLegion(){if(location.hash==='#legion'&&!$('legion').open)$('devices
 window.addEventListener('hashchange',showLegion)
 showLegion()
 
-let linuxTimer,linuxLast
+let linuxTimer,linuxLast,linuxDevice='alienware'
 async function linuxState(action){
  clearTimeout(linuxTimer)
+ const device=linuxDevice,label=device==='legion'?'Legion':'Alienware'
  try{
- const call=action=>request('/alienware',action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,card:{project:$('projectName').value,task:$('projectTask').value}})}:undefined)
+ const call=act=>request('/devices/'+device,act?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:act,card:{project:$('projectName').value,task:$('projectTask').value}})}:undefined)
  let data=await call(action==='share'?'publish':action)
  if(action==='share'&&data.status==='closed')data=await call('start')
  const key=JSON.stringify(data)
@@ -189,10 +190,11 @@ async function linuxState(action){
  const cmd=data.command||data.desktop
  const prompt='<textarea rows="5" readonly id="linuxCommand" aria-label="Desktop prompt">'+esc(cmd)+'</textarea><button class=primary id="copyLinux">Copy '+(data.command?'setup command':'Desktop prompt')+'</button>'
  html+='<small>Window open until '+esc(new Date(data.expires).toLocaleTimeString())+'</small>'
- html+=data.command?'<p>One-time pairing in the Linux terminal.</p>'+prompt:
+   html+=data.command?'<p>One-time pairing in a Bash terminal on '+label+'.</p>'+prompt:
+   device==='legion'?'<p>Paste this starter prompt into a Freebuff Desktop chat on Legion. For later tasks, say <code>Deebuff</code>.</p>'+prompt:
    '<p>In the configured Alienware Desktop project, type <code>/deebuff</code> for one assignment. Results appear here.</p><details><summary>Alternative for a chat without the skill</summary>'+prompt+'</details>'
  }
- html+=data.status==='closed'?'<button data-linux="start" class=primary>'+(data.paired?'Open transfer window':'Pair Alienware')+'</button>':'<button data-linux="stop">Close window</button>'
+ html+=data.status==='closed'?'<button data-linux="start" class=primary>'+(data.paired?'Open transfer window':'Pair '+label)+'</button>':'<button data-linux="stop">Close window</button>'
  if(data.paired)html+='<button class=quiet data-linux="forget">Revoke device</button>'
  $('linuxStatus').innerHTML=html
  $('linuxBrief').hidden=!data.at
@@ -202,7 +204,10 @@ async function linuxState(action){
  if($('linuxBox').open&&data.status!=='closed')linuxTimer=setTimeout(()=>linuxState(),1400)
  }catch(e){$('linuxError').textContent=e.message}
 }
-function openLinux(){
+function openLinux(device='alienware'){
+ linuxDevice=device
+ $('linuxTitle').textContent=device==='legion'?'Legion':'Alienware'
+ $('linuxSub').textContent=device==='legion'?'Freebuff Desktop · 10.0.0.168':'Freebuff Desktop · Omarchy · 10.0.0.157'
  linuxLast=null
  $('projectTask').placeholder='Describe one task for Desktop and the checks you want reported.'
  $('linuxBox').showModal()
@@ -212,9 +217,13 @@ $('linuxBox').onclick=e=>{
  const a=e.target.dataset.linux
  if(a&&(a!=='forget'||confirm('Revoke the saved Linux profile and clear its shared brief?')))linuxState(a)
 }
-$('linuxOpen').onclick=openLinux
+$('linuxOpen').onclick=()=>openLinux('alienware')
+$('legionOpen').onclick=()=>openLinux('legion')
 document.addEventListener('click',e=>{if(e.target.id==='linuxTest'){const i=current();$('projectName').value='Deebuff';$('projectTask').value='DB-'+i.id+' · '+i.title+'\n'+i.task+'\nAcceptance: '+i.proof+'\nRead-only assessment only. No source changes without an assigned checkout. Report blockers and checks.';openLinux()}})
-$('linuxBox').onclose=()=>{clearTimeout(linuxTimer);if(location.hash==='#alienware')history.replaceState(null,'','/')}
-function linuxHash(){if(location.hash==='#alienware'&&!$('linuxBox').open)openLinux()}
+$('linuxBox').onclose=()=>{clearTimeout(linuxTimer);if(['#alienware','#legion-desktop'].includes(location.hash))history.replaceState(null,'','/')}
+function linuxHash(){
+ const device=location.hash==='#legion-desktop'?'legion':location.hash==='#alienware'?'alienware':null
+ if(device&&!$('linuxBox').open)openLinux(device)
+}
 window.addEventListener('hashchange',linuxHash)
 linuxHash()

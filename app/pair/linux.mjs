@@ -7,8 +7,10 @@ import {fileURLToPath} from 'node:url'
 const script=fileURLToPath(new URL('./linux.ps1',import.meta.url))
 const hash=b=>createHash('sha256').update(b).digest()
 const token=()=>randomBytes(32).toString('hex')
-const config='"$HOME/.config/deebuff/alienware.curl"'
-export function linux(dir,test=false,onReport=()=>{}){
+const label=device=>device==='legion'?'Legion':'Alienware'
+export function linux(dir,test=false,onReport=()=>{},device='alienware'){
+ const config='"$HOME/.config/deebuff/'+device+'.curl"'
+ const name=label(device)
  fs.mkdirSync(dir,{recursive:true,mode:0o700})
  const file=n=>path.join(dir,n)
  const read=(n,otherwise=null)=>fs.existsSync(file(n))?JSON.parse(fs.readFileSync(file(n))):otherwise
@@ -65,7 +67,7 @@ export function linux(dir,test=false,onReport=()=>{}){
   pin=certificate()
   const code=token().slice(0,24)
   status='starting';issue=''
-  child=spawn(path.join(process.env.SystemRoot,'System32/WindowsPowerShell/v1.0/powershell.exe'),['-NoProfile','-NonInteractive','-File',script,'-Store',dir,...(test?['-SelfTest']:[])],{windowsHide:true,stdio:['pipe','pipe','pipe']})
+  child=spawn(path.join(process.env.SystemRoot,'System32/WindowsPowerShell/v1.0/powershell.exe'),['-NoProfile','-NonInteractive','-File',script,'-Store',dir,'-Device',device,...(test?['-SelfTest']:[])],{windowsHide:true,stdio:['pipe','pipe','pipe']})
   const proc=child
   proc.stdin.on('error',()=>{})
   proc.stderr.on('data',b=>{issue=b.toString().split('\n')[0].slice(0,180)})
@@ -123,7 +125,7 @@ export function linux(dir,test=false,onReport=()=>{}){
      'If delivery fails, keep the result for retry after the operator reopens the window. Stop after this task.'
     ].join('\n\n').replace(/(DEEBUFF_REPORT')\n\n/,'$1\n').replace('\n\nDEEBUFF_REPORT\n','\nDEEBUFF_REPORT\n'))
    }
-   send(true,brief?'Project: '+brief.project+'\n'+brief.task+'\n':'Alienware paired. No task selected yet.\n')
+   send(true,brief?'Project: '+brief.project+'\n'+brief.task+'\n':''+name+' paired. No task selected yet.\n')
   })
   return view()
  }

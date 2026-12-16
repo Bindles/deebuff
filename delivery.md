@@ -59,6 +59,10 @@ Use Devices → Legion from a refreshed local Mission Control page. The pilot re
 
 This experiment tests the route and replay calculation. Plain LAN HTTP and an address check do not authenticate the owner or establish durable trust. Do not reuse this route for private jobs, credentials, remote commands or code. A future persistent worker requires authenticated encrypted pairing, stable device identity, revocation and a per-project scope. Linux CLI is a separate follow-up after Legion.
 
+## Legion Desktop handoff
+
+Open Legion · Desktop in Mission Control. Legion uses the same pinned, revocable pairing as Alienware, with its own profile (`$HOME/.config/deebuff/legion.curl`) and private state under LocalAppData/Deebuff/devices/legion. Run the one-time pairing command in a Bash terminal on Legion, then paste the starter prompt into Freebuff Desktop on Legion. The transfer window allows only Legion at 10.0.0.168, and only one device transfer window can be open at a time. Share one brief, then say Deebuff in that chat for later assignments. Reports appear in the Legion result inbox. Keep the profile private and revoke it before replacing a lost profile.
+
 ## Alienware CLI · reusable handoff
 
 Start Mission Control and select Alienware · CLI. The first setup opens a nine-minute window after a Windows approval. Paste the generated command into a Bash terminal on the Alienware. A single-use ticket creates a private curl configuration under ~/.config/deebuff/alienware.curl. The command checks logical CPU count and whether Git, Node and Freebuff are on PATH. It never signs in, installs software or starts a model.

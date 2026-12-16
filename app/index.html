@@ -2,7 +2,7 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Deebuff · Mission Control</title><link rel="stylesheet" href="/style.css">
 <header><div class="wrap row"><b class="brand"><i></i>Deebuff</b><span class="slash">/</span><span>Mission Control</span><span class="fill"></span><small id="live">Connecting…</small><button class="primary" id="new">＋ New card</button></div></header>
-<main class="wrap"><div class="row headline"><h1>Work queue</h1><button id="devices">Legion</button><button id="linuxOpen">Alienware · Desktop</button><span id="capacity"></span><span class="fill"></span><input id="search" type="search" placeholder="Find a card or worker   /" aria-label="Search cards"></div>
+<main class="wrap"><div class="row headline"><h1>Work queue</h1><button id="devices">Legion check</button><button id="legionOpen">Legion · Desktop</button><button id="linuxOpen">Alienware · Desktop</button><span id="capacity"></span><span class="fill"></span><input id="search" type="search" placeholder="Find a card or worker   /" aria-label="Search cards"></div>
 <div id="lastReport"></div><nav id="filters"></nav><div class="layout"><section id="list"></section><section id="detail"></section></div></main>
 <dialog id="create"><form id="form" class="stack"><div class="row"><h2>New project task</h2><span class="fill"></span><button type="button" data-close>Close</button></div>
 <p>Add a card to this repository. You can assign it when a slot opens.</p>
@@ -21,17 +21,17 @@
 <details><summary>What gets shared?</summary><p>10,000 synthetic events. Only a checksum, CPU thread count and Git / Node availability return here. No account, repository or shell access. This does not enroll a permanent worker.</p></details>
 </div></dialog>
 <dialog id="linuxBox"><div class="stack">
-<div class="row"><h2>Alienware</h2><span class="fill"></span><button data-close>Close</button></div>
-<p>Freebuff Desktop · Omarchy · 10.0.0.157</p>
+<div class="row"><h2 id="linuxTitle">Alienware</h2><span class="fill"></span><button data-close>Close</button></div>
+<p id="linuxSub">Freebuff Desktop · Omarchy · 10.0.0.157</p>
 <div id="linuxStatus" class="stack callout"></div>
 <details id="inbox"><summary>Result inbox</summary><div id="reports" class="stack"></div></details><div id="linuxBrief" hidden>
-<h3>Share one brief</h3><p>Only these two fields travel to Linux. Review them before sharing. A new brief replaces the previous one.</p>
+<h3>Share one brief</h3><p>Only these two fields travel to the paired device. Review them before sharing. A new brief replaces the previous one.</p>
 <label>Project<input id="projectName" maxlength="90" value="Deebuff"></label>
 <label>Instructions<textarea id="projectTask" maxlength="5000" rows="4"></textarea></label>
 <div class="row"><button data-linux="publish" class="primary">Share brief</button><button data-linux="clear">Clear brief</button></div>
 </div>
 <small role="alert" id="linuxError"></small>
-<details><summary>Connection details</summary><p>Windows requests a temporary Private network rule for the Alienware only. The receiver closes after nine minutes. The curl profile pins this PC’s TLS public key. Keep the profile private. Reopen a window for later tasks. Desktop can fetch one brief and send back text reports. No files are synced. Start each assignment yourself.</p></details>
+<details><summary>Connection details</summary><p>Windows requests a temporary Private network rule for the paired device only. The receiver closes after nine minutes. The curl profile pins this PC’s TLS public key. Keep the profile private. Reopen a window for later tasks. Desktop can fetch one brief and send back text reports. No files are synced. Start each assignment yourself.</p></details>
 </div></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="/ui.js"></script></html>
