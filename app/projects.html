@@ -5,9 +5,10 @@
 <main class="wrap">
 <div class="headline row"><h1>Control room</h1><span class="fill"></span><button id="pause">Pause reviews</button><button id="assign">Delegate review</button><button class="primary" id="build">＋ Build a feature</button></div>
 <div class="stations"><article id="local"></article><div id="remotes"></div></div>
+<section id="history" aria-label="Build history"></section>
 <section id="backlog" hidden></section>
 <dialog id="buildBox"><form class="stack" id="buildForm"><div class="row"><h2>Build for Deebuff</h2><span class="fill"></span><button type="button" id="dismiss">Close</button></div>
-<small>One JavaScript utility per job. The next available writer gets a private folder. You review the code before it ships.</small>
+<small>Describe a small JavaScript function. Qwen generates it locally. A free PC checks and commits it in a private folder. You review the diff before integration.</small>
 <label>What should it do?<textarea id="goal" required maxlength="1200" rows="4" placeholder="Turn a count of waiting tasks into a short label."></textarea></label>
 <label>Give it a test case<textarea id="proof" required maxlength="1200" rows="3" placeholder="0 returns All clear, 1 returns One waiting, 2 returns 2 waiting."></textarea></label>
 <details><summary>Function name · optional</summary><input id="symbol" placeholder="waitingLabel" pattern="[A-Za-z][a-zA-Z0-9]{1,39}"></details>

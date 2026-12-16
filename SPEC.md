@@ -21,12 +21,22 @@ The prompt includes cached Git metadata and a bounded subset of source filenames
 
 A review can schedule one follow-up if a change is observed during inference. New edits after completion mark the earlier advice as potentially stale. The feed cannot change an in-flight model context or send unsolicited updates to Freebuff. Watch expiration ends file monitoring. The local queue remains available. Jobs interrupted during inference need review before resubmission.
 
+## Independent writer sessions
+
+Build a feature accepts a small pure JavaScript function and an example. A queue held under the coordinator Git metadata directory waits for a connected free writer. Each writer owns one card at a time. Parked observation cards preserve their checkouts and scope without occupying compute slots.
+
+The paired Desktop shortcut can bootstrap a separate six-hour Bash process when a writer assignment is armed. Both ends must remain awake. The worker uses the existing pinned connection and a fresh temporary Git repository per job. It checks its own assignment about every eight seconds. No Freebuff input is automated. Stopping the process, losing the host repeatedly or reaching the time limit requires a new launch.
+
+After a check-in, local Qwen on the coordinator generates the function from the card and example. The worker writes that exact source, checks the export and Git whitespace, checks syntax where Node exists and commits it. The host independently checks syntax, matches the source and creates a scoped review commit against the pinned base. The reported remote hash is provenance supplied by the worker. The remote Git history itself is not imported. Results are untrusted until inspected and tested. No automatic execution or merging of model output.
+
+Cross-PC integration was exercised with DB-23, DB-24, DB-25 and DB-27. DB-26 was rejected and superseded. Independent review corrected two issues. The four modules now power the Control Room history and status views. The interface currently creates new utility modules only. General repository editing, provider-side model routing, full builds and unattended acceptance remain outside this pilot.
+
 ## Delegation contract
 
 1. Give each task a project, objective, allowed inputs and writes, evidence, budget and stop condition. Prefer local deterministic checks, then a bounded Desktop assessment. Use GPT for unresolved decisions, UI direction and acceptance review.
 2. Reserve an exclusive checkout and scope for any writing through dispatch.mjs. Two local writer slots. A Desktop diagnostic does not reserve one or grant permission to write. Blocked writers retain their slot and checkout. No recursive assignment or concurrent edits to a shared path.
 3. Require one scoped commit, test output and a short handoff. Independently inspect the pinned diff, reproduce acceptance and choose accept or revise. Never execute returned text. Keep both alternatives until review. A failed integration stops.
-4. The next priority is reducing human starts. Test a supported supervised session with multiple bounded checks and one report. For unattended work, restrict execution to explicitly approved local test recipes with fixed arguments, workspaces, deadlines and cancel controls. Maintain a separate approval for writes and publication.
+4. The next priority is broadening autonomous work beyond small modules. Test a supported supervised session with multiple bounded checks and one report. For unattended work, restrict execution to explicitly approved local test recipes with fixed arguments, workspaces, deadlines and cancel controls. Maintain a separate approval for writes and publication.
 
 ## Release gates
 
@@ -34,7 +44,7 @@ A review can schedule one follow-up if a change is observed during inference. Ne
 | --- | --- | --- |
 | Recover | Find one project among 18, its outstanding work and a next step within 15 seconds | Local view built, human timing pending |
 | Deliver | Both paired PCs fetch different tasks during one window, send receipts, and fail to read each other's work | Both real devices reported DONE in one shared window. Cross-device denial verified on loopback. |
-| Build | One supervised remote writer hands back a reviewed isolated change without moving personal files | Pending checkout transport and independent verification |
+| Build | One supervised remote writer hands back a reviewed isolated change without moving personal files | Verified for bounded modules with independent review |
 | Continue | Interrupt a six-hour run, reconnect, recover remaining work without duplicate writes or quota surprises | Local watch available, distributed run pending |
 | Everywhere | Enrolled phone can inspect, pause and answer one blocked task from outside Wi-Fi | Pending authenticated remote access |
 

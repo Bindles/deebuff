@@ -1,3 +1,7 @@
+import {attentionRank} from './modules/alienware-23/index.mjs'
+import {contactAge} from './modules/legion-24/index.mjs'
+import {workSummary} from './modules/alienware-25/index.mjs'
+import {shortTitle} from './modules/legion-27/index.mjs'
 import {builds} from './builds.mjs'
 import {pulse} from './pulse.mjs'
 import fs from 'node:fs'
@@ -74,11 +78,19 @@ export function serve(){
     const q=new URL(req.url,'http://'+host).searchParams
     return send(200,'application/json',JSON.stringify(agent.delta(Number(q.get('since'))||0,q.get('id'))))
    }
-   if(req.url==='/fleet'){
+   if(req.url==='/fleet'||req.url==='/history'){
     try{
      const r=await fetch('http://127.0.0.1:47831/state',{redirect:'error',signal:AbortSignal.timeout(2000)})
      const {devices,reports,items}=await r.json()
-     return send(200,'application/json',JSON.stringify(devices.map(d=>({...d,delivery:items.find(c=>c.id===d.writer?.card)?.status,last:reports.find(e=>e.device===d.name)}))))
+     if(req.url==='/history'){
+      const cards=items.filter(i=>i.owner?.startsWith('writer-')).map(i=>({
+       id:i.id,peer:i.owner.slice(7),state:i.status==='active'?'running':i.status,title:shortTitle(i.title),
+       at:i.events.at(-1)?.at,sha:i.integrated?.slice(0,7)
+      })).sort((a,b)=>attentionRank(a)-attentionRank(b)||String(b.at).localeCompare(String(a.at)))
+      const waiting=buildsQueue.view().map(j=>j.state==='assigning'?'running':j.state)
+      return send(200,'application/json',JSON.stringify({summary:workSummary([...cards.map(c=>c.state),...waiting]),cards:cards.slice(0,8)}))
+     }
+     return send(200,'application/json',JSON.stringify(devices.map(d=>({...d,writer:{...d.writer,title:shortTitle(d.writer?.title),age:contactAge(Date.now()-d.writer?.seen)},delivery:items.find(c=>c.id===d.writer?.card)?.status,last:reports.find(e=>e.device===d.name)}))))
     }catch{return send(503,'application/json','[]')}
    }
    if(req.url==='/data')return send(200,'application/json',JSON.stringify({...db,busy,issue}))

@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id)
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const groups={'In flight':['review','blocked','active'],'Needs me':['blocked','review'],Ready:['ready'],Completed:['done'],All:['review','blocked','active','ready','waiting','done']}
-const labels={review:'Needs review',active:'Assigned',blocked:'Blocked',ready:'Ready',waiting:'Waiting',done:'Integrated'}
+const groups={'In flight':['review','active','blocked'],'Needs me':['blocked','review'],Ready:['ready'],Completed:['done'],All:['review','blocked','active','ready','waiting','done','superseded']}
+const labels={superseded:'Superseded',review:'Needs review',active:'Assigned',blocked:'Blocked',ready:'Ready',waiting:'Waiting',done:'Integrated'}
 const verbs={park:'Parked',claim:'Assigned',reply:'Your reply',submit:'Submitted',report:'Worker update',revise:'Returned to worker',block:'Blocked',release:'Released',accept:'Integrated',create:'Added to queue',helper:'Helper reserved',return:'Helper returned'}
 let state,selected,filter='In flight',notice,busy=false,pinned
 const drafts=new Map()
@@ -14,7 +14,7 @@ const stamp=e=>e?new Date(e.at).toLocaleString(undefined,{month:'short',day:'num
 const button=(name,label,style='')=>'<button data-action="'+name+'" class="'+style+'">'+label+'</button>'
 function render(){
  if(!state)return
- $('fleet').innerHTML=(state.devices||[]).map(d=>'<button data-peer="'+d.name+'"><div class=row><b>'+ (d.name==='legion'?'Legion':'Alienware')+'</b><span class=fill></span><small class="'+(d.status==='open'?'green':'')+'">'+(d.status==='open'?'Open until '+new Date(d.expires).toLocaleTimeString():d.status==='starting'?'Opening…':'Window closed')+'</small></div><p>'+esc(d.title||'No assignment')+'</p><small class="'+(['BLOCKED','Ready to fetch','Unpaired'].includes(d.stage)?'gold':'green')+'">'+esc(d.issue||(d.stage==='Ready to fetch'&&d.status==='open'?(d.name==='legion'?'Type Deebuff in Desktop':'Type /deebuff in Desktop'):d.stage))+'</small> · '+d.queued+' queued</button>').join('')
+ $('fleet').innerHTML=(state.devices||[]).map(d=>'<button data-peer="'+d.name+'"><div class=row><b>'+ (d.name==='legion'?'Legion':'Alienware')+'</b><span class=fill></span><small class="'+(d.status==='open'?'green':'')+'">'+(d.status==='open'?'Open until '+new Date(d.expires).toLocaleTimeString():d.status==='starting'?'Opening…':'Window closed')+'</small></div><p>'+esc(d.writer?.armed?d.writer.title:d.title||'No assignment')+'</p><small class="'+(['BLOCKED','Ready to fetch','Unpaired'].includes(d.stage)?'gold':'green')+'">'+esc(d.writer?.armed?(d.writer.online?'Writer connected':'Awaiting writer'):d.issue||(d.stage==='Ready to fetch'&&d.status==='open'?(d.name==='legion'?'Type Deebuff in Desktop':'Type /deebuff in Desktop'):d.stage))+'</small> · '+d.queued+' Desktop tasks queued behind current</button>').join('')
  $('fleet').onclick=e=>{const peer=e.target.closest('[data-peer]');if(peer)openLinux(peer.dataset.peer)}
  const result=state.reports?.[0]
  if(result){
@@ -35,6 +35,7 @@ function render(){
  const {status:s}=i
  let actions=''
  if(s==='ready')actions=state.slots?button('claim','Prepare Freebuff handoff','primary'):'Both slots are reserved. Review a submission or release an assignment first.'
+ if(s==='superseded')actions=esc(i.events.at(-1).text)
  if(s==='waiting')actions='Depends on '+i.missing.map(k=>button('jump'+k,'DB-'+k)).join(' ')
  if(s==='done')actions='<b class=green>✓ Integrated</b><p>'+esc(i.verification)+'</p><code>'+esc(i.integrated)+'</code>'
  if(s==='review')actions='<h3 class=gold>Ready for your review</h3><p>'+esc(i.note)+'</p><div class=row>'+button('diff','Review changes','primary')+(i.id==='04'?'<a href="/preview" target="_blank" rel="noopener">Try prototype ↗</a>':'')+'</div>'
@@ -63,7 +64,7 @@ async function request(url,options){
  return data
 }
 function update(next){
- if(!state||next.version>=state.version){state=next;render()}
+ if(!state||next.version>=state.version){for(const i of next.items){const e=i.events.at(-1);if(i.status==='ready'&&e?.cmd==='release'&&/Superseded by DB-\d+/.test(e.text))i.status='superseded'}state=next;render()}
 }
 async function act(action,extra={}){
  if(busy)return
