@@ -37,6 +37,7 @@ function render(){
  const copy=k=>'<div class=copy><div class=row><small>'+esc(entries[k][0])+'</small><span class=fill></span><button data-copy="'+k+'">Copy</button></div><code>'+esc(entries[k][1])+'</code></div>'
  actions+='<details id="setup-'+i.id+'" '+(!i.channel?'open':'')+'><summary>Freebuff handoff</summary>'+copy(0)+'<details id="settings-'+i.id+'"><summary>MCP settings · Integrations → Custom</summary>'+[1,2,3,4,5].map(copy).join('')+'</details>'+copy(6)+'</details>'
  }
+ if(s==='ready')actions+='<button id=linuxTest>Draft Alienware brief</button>'
  if(['review','active','blocked'].includes(s)){
  actions+='<div><textarea id=message maxlength=1200 aria-label="Decision or feedback" placeholder="'+(s==='active'?'Leave a reply for the next brief…':'Explain what should happen next…')+'"></textarea><div class=row>'+(s==='active'?button('reply','Save reply'):button('revise',s==='review'?'Request changes':'Reply and resume'))+'<span class=fill></span>'+button('release','Release slot','quiet')+'</div></div>'
  }
@@ -149,3 +150,49 @@ $('legion').onclose=()=>{clearTimeout(poll);if(location.hash==='#legion')history
 function showLegion(){if(location.hash==='#legion'&&!$('legion').open)$('devices').click()}
 window.addEventListener('hashchange',showLegion)
 showLegion()
+
+let linuxTimer,linuxLast
+async function linuxState(action){
+ clearTimeout(linuxTimer)
+ try{
+ const data=await request('/alienware',action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,card:{project:$('projectName').value,task:$('projectTask').value}})}:undefined)
+ const key=JSON.stringify(data)
+ if(linuxLast!==key||action){
+ linuxLast=key
+ const cap=data.capabilities
+ const label=data.at?'Authenticated · '+new Date(data.at).toLocaleString():data.paired?'Profile issued · waiting for first fetch':'Awaiting setup'
+ const open=data.status==='open'
+ let html='<b class="'+(data.at?'green':'gold')+'">'+esc(label)+'</b>'
+ if(cap)html+='<p>'+cap.threads+' logical processors · Git '+(cap.git?'✓':'missing')+' · Node '+(cap.node?'✓':'missing')+' · Freebuff '+(cap.cli?'✓':'not on PATH')+'</p>'
+ if(data.brief)html+='<small>Shared · '+esc(data.brief.project)+' · '+esc(new Date(data.brief.at).toLocaleString())+'</small>'
+ if(data.status==='starting')html+='<p>Approve the temporary receiver in Windows.</p>'
+ if(data.issue)html+='<p class=gold>'+esc(data.issue)+'</p>'
+ if(open){
+ html+='<small>Window open until '+esc(new Date(data.expires).toLocaleTimeString())+'</small><p>'+(data.command?'Paste once into the Alienware terminal. This saves a private curl profile in ~/.config/deebuff.':'Fetch the shared brief from the Alienware terminal. Start Freebuff yourself in the correct project.')+'</p><textarea rows="4" readonly id="linuxCommand" aria-label="Linux command">'+esc(data.command||data.fetch)+'</textarea><button class=primary id="copyLinux">Copy command</button>'
+ }
+ html+=data.status==='closed'?'<button data-linux="start" class=primary>'+(data.paired?'Open transfer window':'Pair Alienware')+'</button>':'<button data-linux="stop">Close window</button>'
+ if(data.paired)html+='<button class=quiet data-linux="forget">Revoke device</button>'
+ $('linuxStatus').innerHTML=html
+ $('linuxBrief').hidden=!data.at
+ if($('copyLinux'))$('copyLinux').onclick=async()=>{const p=$('linuxCommand');try{await navigator.clipboard.writeText(p.value);$('copyLinux').textContent='Copied'}catch{p.select()}}
+ if(action)$('linuxError').textContent=''
+ }
+ if($('linuxBox').open&&data.status!=='closed')linuxTimer=setTimeout(()=>linuxState(),1400)
+ }catch(e){$('linuxError').textContent=e.message}
+}
+function openLinux(){
+ linuxLast=null
+ if(!$('projectTask').value)$('projectTask').value='Check whether Freebuff CLI is installed. In a disposable project, verify interactive startup and resume. Report observed results, blockers and unknowns only. Do not change accounts, install tools or edit existing projects.'
+ $('linuxBox').showModal()
+ linuxState()
+}
+$('linuxBox').onclick=e=>{
+ const a=e.target.dataset.linux
+ if(a&&(a!=='forget'||confirm('Revoke the saved Linux profile and clear its shared brief?')))linuxState(a)
+}
+$('linuxOpen').onclick=openLinux
+document.addEventListener('click',e=>{if(e.target.id==='linuxTest'){const i=current();$('projectName').value='Deebuff';$('projectTask').value='DB-'+i.id+' · '+i.title+'\n'+i.task+'\nAcceptance: '+i.proof+'\nRead-only assessment only. No source changes without an assigned checkout. Report blockers and checks.';openLinux()}})
+$('linuxBox').onclose=()=>{clearTimeout(linuxTimer);if(location.hash==='#alienware')history.replaceState(null,'','/')}
+function linuxHash(){if(location.hash==='#alienware'&&!$('linuxBox').open)openLinux()}
+window.addEventListener('hashchange',linuxHash)
+linuxHash()

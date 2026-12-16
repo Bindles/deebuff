@@ -1,3 +1,5 @@
+import {linux} from './pair/linux.mjs'
+import os from 'node:os'
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -13,6 +15,7 @@ const store=file('.git/deebuff')
 if(!fs.existsSync(file('.git/HEAD')))throw Error('Start from the primary checkout')
 fs.mkdirSync(store,{recursive:true})
 const legion=pairing(store)
+const alien=linux(path.join(process.env.LOCALAPPDATA||os.homedir(),'Deebuff','devices','alienware'))
 function snapshot(){
   const ledger=path.join(store,'queue.json')
   const db=fs.existsSync(ledger)?JSON.parse(fs.readFileSync(ledger)):{jobs:{},events:[]}
@@ -57,6 +60,7 @@ const server=http.createServer(async(req,res)=>{
   try{
     const url=req.url
     if(req.method==='GET'){
+      if(url==='/alienware')return send(200,alien.view())
       if(url==='/legion')return send(200,legion.read())
       if(url==='/preview'){
         res.setHeader('Content-Security-Policy',"sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
@@ -78,10 +82,11 @@ const server=http.createServer(async(req,res)=>{
       }
       return send(404,{error:'Unknown view'})
     }
-    if(req.method!=='POST'||!['/action','/legion'].includes(url)||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(403,{error:'Invalid request'})
+    if(req.method!=='POST'||!['/action','/legion','/alienware'].includes(url)||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(403,{error:'Invalid request'})
     let body='';req.setEncoding('utf8')
     for await(const part of req){body+=part;if(body.length>12000)throw Error('Input too long')}
     const {action,id,message,version,card,sha}=JSON.parse(body)
+    if(url==='/alienware')return send(200,alien.control(action,card))
     if(url==='/legion')return send(200,legion.control(action,message))
     const state=snapshot()
     if(state.version!==version)throw Error('Queue changed. Check current status first.')
