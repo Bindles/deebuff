@@ -114,3 +114,38 @@ function openLinkedCard(){
 }
 window.addEventListener('hashchange',openLinkedCard)
 openLinkedCard()
+
+let poll, lastTest
+async function checkLegion(action){
+ clearTimeout(poll)
+ try{
+  const data=await request('/legion',action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,message:$('receipt').value.trim()})}:undefined)
+  const s=data.status
+  $('pairError').textContent=''
+  if(s!==lastTest||action){
+   lastTest=s
+   $('receiptBox').hidden=!data.prompt
+   let html=''
+   if(s==='verified')html='<h3 class="green">✓ '+esc(data.method)+' result verified</h3><p>'+esc(data.threads)+' logical processors · Git '+(data.git?'available':'missing')+' · Node '+(data.node?'available':'missing')+'</p><small>'+esc(new Date(data.at).toLocaleString())+' · Test finished</small>'
+   if(s==='permission')html='<p>Waiting for Windows administrator approval on this PC…</p>'
+   if(s==='waiting')html='<h3>Waiting for Legion</h3><p>One response accepted until '+esc(new Date(data.expires).toLocaleTimeString())+'.</p>'
+   if(s==='failed'||s==='expired')html='<p class="gold">Network test '+s+'. Use the manual result below or start again.</p>'
+   if(data.prompt)html+='<p>Paste this into Freebuff Desktop on Legion.</p><textarea readonly id="legionPrompt" rows="5" aria-label="Legion prompt">'+esc(data.prompt)+'</textarea><button class="primary" id="copyLegion">Copy prompt</button>'
+   if(['permission','waiting','offline'].includes(s))html+='<button data-pair="stop">Stop test</button>'
+   else html+='<p>Allow a one-time test from Legion (10.0.0.168) to this PC (10.0.0.184) on private TCP port 47832. Windows asks for administrator approval to temporarily allow the receiver for up to ten minutes.</p><button class="primary" data-pair="start">Start network test</button><button data-pair="offline">Use copy and paste only</button>'
+   $('pairState').innerHTML=html
+   if($('copyLegion'))$('copyLegion').onclick=async()=>{
+    const p=$('legionPrompt')
+    try{await navigator.clipboard.writeText(p.value);$('copyLegion').textContent='Copied'}catch{p.select()}
+   }
+  }
+  if(['permission','waiting'].includes(s)&&$('legion').open)poll=setTimeout(()=>checkLegion(),1500)
+ }catch(e){$('pairError').textContent=e.message}
+}
+$('pairState').onclick=e=>{if(e.target.dataset.pair)checkLegion(e.target.dataset.pair)}
+$('verify').onclick=()=>checkLegion('manual')
+$('devices').onclick=()=>{lastTest=null;$('legion').showModal();checkLegion()}
+$('legion').onclose=()=>{clearTimeout(poll);if(location.hash==='#legion')history.replaceState(null,'','/')}
+function showLegion(){if(location.hash==='#legion'&&!$('legion').open)$('devices').click()}
+window.addEventListener('hashchange',showLegion)
+showLegion()
