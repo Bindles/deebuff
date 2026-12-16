@@ -44,7 +44,7 @@ function run(){
     visit(c)
   }
   check(seen.size===cards.length,'Duplicate card')
-  const occupied=Object.values(jobs).filter(busy).length+Number(Boolean(db.helper))
+  const occupied=Object.values(jobs).filter(j=>busy(j)&&!j.parked).length+Number(Boolean(db.helper))
   if(cmd==='list'){
     if(db.helper) console.log('Read-only helper',db.helper)
     for(const c of cards)console.log(c[0],status(c).padEnd(8),c[3],jobs[c[0]]?.owner||missing(c).join(' '))
@@ -110,7 +110,10 @@ function run(){
     check(db.helper?.id!==id,'Return helper first')
     check(job&&busy(job),'No open claim')
     const {dir,scope,base}=job
-    if(cmd==='report'||cmd==='reply'){
+    if(cmd==='park'){
+      check(job.status==='blocked'&&arg,'Only blocked jobs can be parked')
+      job.parked=true
+    }else if(cmd==='report'||cmd==='reply'){
       check(arg?.trim()&&arg.length<=1200,'Supply a short message')
       check(cmd==='reply'||job.status==='active','Assignment is not active')
       job[cmd==='reply'?'reply':'note']=arg
@@ -118,6 +121,10 @@ function run(){
       if(cmd==='block')check(job.status==='active','Assignment is not active')
       check(arg,'Explain the decision')
       check(cmd!=='revise'||job.status!=='active','Already active')
+      if(cmd==='revise'&&job.parked){
+        check(occupied<2,'Two workspaces already reserved')
+        delete job.parked
+      }
       if(cmd==='release') delete jobs[id]
       else if(cmd==='block')Object.assign(job,{status:'blocked',note:arg})
       else Object.assign(job,{status:'active',reply:arg})

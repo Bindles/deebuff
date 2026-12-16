@@ -1,3 +1,4 @@
+import {builder} from './build.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {createHash,randomBytes,X509Certificate} from 'node:crypto'
@@ -8,10 +9,11 @@ const script=fileURLToPath(new URL('./linux.ps1',import.meta.url))
 const hash=b=>createHash('sha256').update(b).digest()
 const token=()=>randomBytes(32).toString('hex')
 const label=device=>device==='legion'?'Legion':'Alienware'
-export function linux(dir,test=false,onReport=()=>{},device='alienware'){
+export function linux(dir,test=false,onReport=()=>{},device='alienware',fixtures={}){
  const config='"$HOME/.config/deebuff/'+device+'.curl"'
  const name=label(device)
  fs.mkdirSync(dir,{recursive:true,mode:0o700})
+ const writer=builder(dir,device,test?fixtures.generate:undefined,test?fixtures.submit:undefined)
  const file=n=>path.join(dir,n)
  const read=(n,otherwise=null)=>fs.existsSync(file(n))?JSON.parse(fs.readFileSync(file(n))):otherwise
  function write(n,data){
@@ -53,6 +55,7 @@ export function linux(dir,test=false,onReport=()=>{},device='alienware'){
   if(action==='stop'||action==='forget'){
    child?.kill();command=''
    if(action==='forget'){
+    writer.stop()
     for(const n of ['device.json','brief.json'])if(fs.existsSync(file(n)))fs.unlinkSync(file(n))
    }
    return view()
@@ -115,6 +118,14 @@ export function linux(dir,test=false,onReport=()=>{},device='alienware'){
     return send(true,'insecure\npinnedpubkey = "sha256//'+pin+'"\nnoproxy = "*"\nheader = "Authorization: Bearer '+key+'"\n')
    }
    if(!bearer||device?.hash!==hash(bearer).toString('hex'))return send(false,'Denied')
+   try{
+    const response=writer.handle(route,payload)
+    if(response!==null)return response===false?send(false,'Rejected'):send(true,response)
+    if(route==='/desktop'){
+     const setup=writer.setup(url,config)
+     if(setup)return send(true,setup)
+    }
+   }catch{return send(false,'Worker unavailable')}
    const brief=current()
    if(route.startsWith('/result/')){
     if(!brief?.desktopAt||route!=='/result/'+brief.id||!payload||payload==='-')return send(false,'Inactive task')
@@ -150,5 +161,5 @@ export function linux(dir,test=false,onReport=()=>{},device='alienware'){
    }
    send(true,brief?'Project: '+brief.project+'\n'+brief.task+'\n':''+name+' paired. No task selected yet.\n')
  }
- return {control,view,latest,handle}
+ return {control,view,latest,handle,writer}
 }

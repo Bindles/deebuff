@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id)
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const groups={'In flight':['review','blocked','active'],'Needs me':['blocked','review'],Ready:['ready'],Completed:['done'],All:['review','blocked','active','ready','waiting','done']}
 const labels={review:'Needs review',active:'Assigned',blocked:'Blocked',ready:'Ready',waiting:'Waiting',done:'Integrated'}
-const verbs={claim:'Assigned',reply:'Your reply',submit:'Submitted',report:'Worker update',revise:'Returned to worker',block:'Blocked',release:'Released',accept:'Integrated',create:'Added to queue',helper:'Helper reserved',return:'Helper returned'}
+const verbs={park:'Parked',claim:'Assigned',reply:'Your reply',submit:'Submitted',report:'Worker update',revise:'Returned to worker',block:'Blocked',release:'Released',accept:'Integrated',create:'Added to queue',helper:'Helper reserved',return:'Helper returned'}
 let state,selected,filter='In flight',notice,busy=false,pinned
 const drafts=new Map()
 function toast(text){
@@ -38,7 +38,7 @@ function render(){
  if(s==='waiting')actions='Depends on '+i.missing.map(k=>button('jump'+k,'DB-'+k)).join(' ')
  if(s==='done')actions='<b class=green>✓ Integrated</b><p>'+esc(i.verification)+'</p><code>'+esc(i.integrated)+'</code>'
  if(s==='review')actions='<h3 class=gold>Ready for your review</h3><p>'+esc(i.note)+'</p><div class=row>'+button('diff','Review changes','primary')+(i.id==='04'?'<a href="/preview" target="_blank" rel="noopener">Try prototype ↗</a>':'')+'</div>'
- if(s==='blocked')actions='<h3 class=gold>Worker needs input</h3><p>'+esc(i.note)+'</p>'
+ if(s==='blocked')actions='<h3 class=gold>'+(i.parked?'Parked · waiting for input':'Worker needs input')+'</h3><p>'+esc(i.note)+'</p>'
  if(s==='active')actions='<h3>'+(i.channel?esc(i.channel)+' · Latest report':'Waiting for first worker report')+'</h3><p>'+esc(i.note||'The checkout is reserved. No work has been confirmed yet.')+'</p>'
  if(i.setup){
  const entries=Object.entries(i.setup)

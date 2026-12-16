@@ -71,7 +71,9 @@ try{
 }finally{b.control('stop')}
 
 const base=fs.mkdtempSync(path.join(os.tmpdir(),'duo-'))
-const peers=['alienware','legion'].map(name=>linux(path.join(base,name),true,()=>{},name))
+const commits=[]
+const fixtures={generate:async()=> 'export function sample(){return 1}\n',submit:(peer,j,sha)=>{commits.push({peer,sha});return 'test'}}
+const peers=['alienware','legion'].map(name=>linux(path.join(base,name),true,()=>{},name,fixtures))
 const [host,partner]=peers
 try{
  for(const p of peers){
@@ -100,6 +102,18 @@ try{
   await assert.rejects(runIn(base,"echo 'DONE verified' | "+post))
   assert.equal(p.view().brief.project,'Two')
   assert.equal(p.latest().length,2)
+  p.writer.arm({symbol:'sample',card:'23'})
+  const peer=i?'legion':'alienware'
+  const setup=await runIn(base,get(peer))
+  const source=await runIn(base,get(peer).replace('/desktop','/writer'))
+  const {createHash}=await import('node:crypto')
+  assert(setup.includes(createHash('sha256').update(source).digest('hex')))
+  const client=source.replace('https://10.0.0.184:47832',url.replace('/desktop','')).replace('curl -q','curl -q'+ip).replace('sleep 8','sleep 0.15').replace('sleep 2','exit 0')
+  fs.writeFileSync(path.join(base,'test.sh'),client)
+  await runIn(base,'bash test.sh '+peer)
+  assert.equal(p.writer.view().state,'review')
+  assert.equal(commits[i].peer,peer)
+  p.writer.stop()
  }
- console.log('PASS simultaneous pinned clients, separate inboxes and queue advancement')
+ console.log('PASS simultaneous pinned clients, separate inboxes, queue advancement and two isolated writer commits')
 }finally{for(const p of peers)p.control('stop')}

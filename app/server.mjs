@@ -1,3 +1,4 @@
+import {assigned} from './pair/build.mjs'
 import {linux} from './pair/linux.mjs'
 import os from 'node:os'
 import http from 'node:http'
@@ -43,10 +44,10 @@ function snapshot(){
   const reports=Object.entries(desktops).flatMap(([device,d])=>d.latest().map(r=>({...r,device}))).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30)
   const devices=Object.keys(desktops).map(name=>{
     const {status,expires,at,brief,reports,issue}=deviceView(name)
-    return {name,status,expires,at,issue,project:brief?.project,title:brief?.task.split('\n')[0],queued:brief?.next?.length||0,
+    return {writer:desktops[name].writer.view(),name,status,expires,at,issue,project:brief?.project,title:brief?.task.split('\n')[0],queued:brief?.next?.length||0,
       stage:reports.find(r=>r.id===brief?.id)?.kind||(brief?.desktopAt?'Fetched':brief?'Ready to fetch':at?'Paired':'Unpaired')}
   })
-  return {items,reports,devices,version:db.events.length,helper:db.helper,slots:2-Number(!!db.helper)-items.filter(i=>['active','review','blocked'].includes(i.status)).length}
+  return {items,reports,devices,version:db.events.length,helper:db.helper,slots:2-Number(!!db.helper)-items.filter(i=>['active','review','blocked'].includes(i.status)&&!i.parked).length}
 }
 const clients=new Set()
 let last=''
@@ -108,6 +109,16 @@ const server=http.createServer(async(req,res)=>{
     const device=/^\/devices\/(alienware|legion)$/.exec(url)
     if(url==='/alienware'||device){
       const name=device?device[1]:'alienware'
+      if(action==='build'||action==='stopBuild'){
+        const w=desktops[name].writer
+        if(action==='stopBuild')w.stop()
+        else{
+          if(deviceTest||!desktops[name].view().at)throw Error('Pair this PC first')
+          w.arm(assigned(name,card.id,card.symbol))
+        }
+        notify()
+        return send(200,w.view())
+      }
       const other=desktops[name==='legion'?'alienware':'legion']
       if(action==='start'&&['starting','open'].includes(other.view().status))return send(409,{error:'Close the other device transfer window first.'})
       if(action==='start'&&alien.view().at&&desktops.legion.view().at){
@@ -144,5 +155,5 @@ const server=http.createServer(async(req,res)=>{
 })
 server.listen(port,'127.0.0.1',()=>{
   console.log(origin)
-  if(!deviceTest&&port===47831)import('./projects.mjs').then(m=>m.serve()).catch(()=>console.warn('Project view unavailable'))
+  if(!deviceTest&&port===47831&&!process.env.DEEBUFF_SEPARATE_PROJECTS)import('./projects.mjs').then(m=>m.serve()).catch(()=>console.warn('Project view unavailable'))
 })
