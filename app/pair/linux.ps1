@@ -36,11 +36,29 @@ try {
     if($text.EndsWith(([Environment]::NewLine*2))){break}
    }
    $lines=$text -split [Environment]::NewLine
-   if($lines[0] -cnotmatch '^GET (/[a-z0-9/]{1,120}) HTTP/1[.][01]$'){continue}
-   $route=$Matches[1]
+   if(!$text.EndsWith(([Environment]::NewLine*2)) -or $lines[0] -cnotmatch '^(GET|POST) (/[a-z0-9/]{1,120}) HTTP/1[.][01]$'){continue}
+   $method=$Matches[1]
+   $route=$Matches[2]
    $key='-'
    foreach($h in $lines){if($h -match '^Authorization: Bearer ([0-9a-f]{64})$'){$key=$Matches[1]}}
-   [Console]::WriteLine("REQUEST $route $key")
+   $payload='-'
+   if($method -eq 'POST'){
+    if($route -cnotmatch '^/result/[a-f0-9]{32}$' -or ($lines -match '^Transfer-Encoding:')){continue}
+    $lengths=@($lines -match '^Content-Length:')
+    if($lengths.Count -ne 1 -or $lengths[0] -notmatch '^Content-Length: ([0-9]{1,4})$'){continue}
+    $size=[int]$Matches[1]
+    if($size -lt 1 -or $size -gt 4096){continue}
+    $buf=New-Object byte[] $size
+    $count=0
+    while($count -lt $size -and $timer.Elapsed.TotalSeconds -lt $deadline){
+     $n=$tls.Read($buf,$count,$size-$count)
+     if($n -lt 1){break}
+     $count+=$n
+    }
+    if($count -ne $size){continue}
+    $payload=[Convert]::ToBase64String($buf)
+   }
+   [Console]::WriteLine("REQUEST $route $key $payload")
    $reply=[Console]::ReadLine()
    if(!$reply){break}
    $status=if($reply.StartsWith('200 ')){'200 OK'}else{'403 Forbidden'}

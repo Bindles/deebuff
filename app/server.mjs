@@ -15,7 +15,7 @@ const store=file('.git/deebuff')
 if(!fs.existsSync(file('.git/HEAD')))throw Error('Start from the primary checkout')
 fs.mkdirSync(store,{recursive:true})
 const legion=pairing(store)
-const alien=linux(path.join(process.env.LOCALAPPDATA||os.homedir(),'Deebuff','devices','alienware'))
+const alien=linux(path.join(process.env.LOCALAPPDATA||os.homedir(),'Deebuff','devices','alienware'),false,notify)
 function snapshot(){
   const ledger=path.join(store,'queue.json')
   const db=fs.existsSync(ledger)?JSON.parse(fs.readFileSync(ledger)):{jobs:{},events:[]}
@@ -29,7 +29,7 @@ function snapshot(){
     return {id,role,title,task,proof,scope,missing,status,events,...j,
       setup:j?.owner.startsWith('freebuff-')&&status==='active'?handoff(id,j,root):null}
   })
-  return {items,version:db.events.length,helper:db.helper,slots:2-Number(!!db.helper)-items.filter(i=>['active','review','blocked'].includes(i.status)).length}
+  return {items,reports:alien.latest(),version:db.events.length,helper:db.helper,slots:2-Number(!!db.helper)-items.filter(i=>['active','review','blocked'].includes(i.status)).length}
 }
 const clients=new Set()
 let last=''

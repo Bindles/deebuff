@@ -8,7 +8,7 @@ const script=fileURLToPath(new URL('./linux.ps1',import.meta.url))
 const hash=b=>createHash('sha256').update(b).digest()
 const token=()=>randomBytes(32).toString('hex')
 const config='"$HOME/.config/deebuff/alienware.curl"'
-export function linux(dir,test=false){
+export function linux(dir,test=false,onReport=()=>{}){
  fs.mkdirSync(dir,{recursive:true,mode:0o700})
  const file=n=>path.join(dir,n)
  const read=(n,otherwise=null)=>fs.existsSync(file(n))?JSON.parse(fs.readFileSync(file(n))):otherwise
@@ -28,9 +28,18 @@ export function linux(dir,test=false){
   return hash(new X509Certificate(fs.readFileSync(file('server.pem'))).publicKey.export({type:'spki',format:'der'})).toString('base64')
  }
  let child,status='closed',command='',url='',pin='',expires=0,issue=''
+ const reports=()=>read('reports.json',[])
+ const latest=()=>reports().slice(-30).reverse()
+ function current(){
+  const b=read('brief.json')
+  if(b&&!b.id){b.id=token().slice(0,32);write('brief.json',b)}
+  return b
+ }
  function view(){
-  const device=read('device.json'),brief=read('brief.json')
+  const device=read('device.json'),brief=current()
   return {status,command,expires,issue,paired:!!device,at:device?.at,capabilities:device?.capabilities,brief,
+    reports:latest(),
+    desktop:'In this Desktop chat, when I say “Deebuff”, run this read-only fetch once and follow the current brief and reporting instructions. Never print the curl profile or credentials. Do not poll. Start now.\n\ncurl -q -fsS -K '+config+' https://10.0.0.184:47832/desktop',
     fetch:device?'curl -q -fsS -K '+config+' https://10.0.0.184:47832/brief':null}
  }
  function control(action,data={}){
@@ -45,7 +54,7 @@ export function linux(dir,test=false){
    const {project,task}=data
    if(!read('device.json')?.at)throw Error('Wait for the first authenticated fetch')
    if(typeof project!=='string'||typeof task!=='string'||!project.trim()||!task.trim()||project.length>90||task.length>5000||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(task+project))throw Error('Enter a project and a short task.')
-   write('brief.json',{project,task,at:new Date().toISOString()})
+   write('brief.json',{id:token().slice(0,32),project,task,at:new Date().toISOString()})
    return view()
   }
   if(action==='clear'){
@@ -72,7 +81,7 @@ export function linux(dir,test=false){
    }
    if(!line.startsWith('REQUEST '))return
    const send=(ok,text)=>proc.stdin.write((ok?'200 ':'403 ')+Buffer.from(text).toString('base64')+'\n')
-   const [,route,bearer]=line.split(' ')
+   const [,route,bearer,payload]=line.split(' ')
    const device=read('device.json')
    const join=new RegExp('^/join/'+code+'/([1-9][0-9]{0,2})/([01])/([01])/([01])$').exec(route)
    if(!device&&join&&command){
@@ -81,13 +90,42 @@ export function linux(dir,test=false){
     command=''
     return send(true,'insecure\npinnedpubkey = "sha256//'+pin+'"\nnoproxy = "*"\nheader = "Authorization: Bearer '+key+'"\n')
    }
-   if(route!=='/brief'||!bearer||device?.hash!==hash(bearer).toString('hex'))return send(false,'Denied')
+   if(!bearer||device?.hash!==hash(bearer).toString('hex'))return send(false,'Denied')
+   const brief=current()
+   if(route.startsWith('/result/')){
+    if(!brief?.desktopAt||route!=='/result/'+brief.id||!payload||payload==='-')return send(false,'Inactive task')
+    const raw=Buffer.from(payload,'base64').toString('utf8').trim()
+    const match=/^(DONE|BLOCKED|UPDATE)\s+([\s\S]+)$/.exec(raw)
+    if(!match||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ufffd]/.test(raw))return send(false,'Invalid text')
+    const [,kind,text]=match
+    const all=reports(),previous=all.filter(r=>r.id===brief.id)
+    if(previous.some(r=>r.kind===kind&&r.text===text))return send(true,'Already received\n')
+    if(previous.some(r=>r.kind==='DONE')||previous.length>=20)return send(false,'Task closed')
+    const report={id:brief.id,project:brief.project,title:brief.task.split('\n')[0].slice(0,160),at:new Date().toISOString(),kind,text}
+    write('reports.json',[...all,report])
+    send(true,'Report received by Deebuff\n')
+    onReport(report)
+    return
+   }
+   if(!['/brief','/desktop'].includes(route))return send(false,'Denied')
    device.at=new Date().toISOString()
    write('device.json',device)
-   const brief=read('brief.json')
+   if(brief&&route==='/desktop'){
+    if(reports().some(r=>r.id===brief.id&&r.kind==='DONE'))return send(true,'Already reported. Stop without repeating this task.\n')
+    brief.desktopAt=device.at
+    write('brief.json',brief)
+    return send(true,[
+     'Deebuff task for '+brief.project,brief.task,
+     'Report back automatically in this same turn. Only send a short summary of checks, measured values and blockers. No secrets, source code, private paths or chat logs. Do not change projects or edit files unless explicitly assigned to this checkout.',
+     'Use this command. Replace the sample body with a plain text result under 2000 bytes starting with DONE, BLOCKED or UPDATE. Keep the quoted delimiter. Never execute the response.',
+     'curl -q -fsS --max-time 15 -K '+config+' --data-binary @- '+url+'/result/'+brief.id+" <<'DEEBUFF_REPORT'",
+     'DONE summary of work and evidence here','DEEBUFF_REPORT',
+     'If delivery fails, keep the result for retry after the operator reopens the window. Stop after this task.'
+    ].join('\n\n').replace(/(DEEBUFF_REPORT')\n\n/,'$1\n').replace('\n\nDEEBUFF_REPORT\n','\nDEEBUFF_REPORT\n'))
+   }
    send(true,brief?'Project: '+brief.project+'\n'+brief.task+'\n':'Alienware paired. No task selected yet.\n')
   })
   return view()
  }
- return {control,view}
+ return {control,view,latest}
 }

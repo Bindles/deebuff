@@ -18,10 +18,26 @@ try{
  assert(!a.view().paired)
  assert.match(await run(s.command),/paired/)
  const cmd=s.command.split(' && ').at(-1).slice(0,-1)
+ let old
  for(const project of ['Alpha','Beta']){
   a.control('publish',{project,task:'This is a scoped test'})
   assert.match(await run(cmd),new RegExp('Project: '+project))
+  const desktop=cmd.replace('/brief','/desktop')
+  const task=await run(desktop)
+  const report=task.match(/curl -q .*<<'DEEBUFF_REPORT'/)[0].replace("<<'DEEBUFF_REPORT'",'')
+  if(old)await assert.rejects(run("echo 'DONE old' | "+old))
+  old=report
+  await assert.rejects(run("echo 'DONE unauthorized' | "+report.replace(/-K "[^"]+"/,'-k')))
+  await assert.rejects(run("echo 'oops' | "+report))
+  assert.match(await run("echo 'BLOCKED awaiting review' | "+report),/received/)
+  const post=task.match(/curl -q [^\n]+\nDONE [^\n]+\nDEEBUFF_REPORT/)[0].replace('DONE summary of work and evidence here','DONE 997 entries ✓\nsecond line')
+  assert.match(await run(post),/received/)
+  assert.match(await run(post),/Already received/)
+  assert.match(await run(desktop),/Already reported/)
+  assert.equal(a.latest()[0].text,'997 entries ✓\nsecond line')
+  assert.equal(a.latest()[0].project,project)
  }
+ assert.equal(linux(dir,true).latest().length,4)
  await assert.rejects(run(s.command))
  assert(a.view().at)
  assert(linux(dir,true).view().paired)
@@ -31,4 +47,3 @@ try{
  assert(!linux(dir,true).view().paired)
  console.log('PASS encrypted enrollment, authenticated reads, project switch and replay denial')
 }finally{a.control('stop')}
-

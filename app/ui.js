@@ -14,6 +14,11 @@ const stamp=e=>e?new Date(e.at).toLocaleString(undefined,{month:'short',day:'num
 const button=(name,label,style='')=>'<button data-action="'+name+'" class="'+style+'">'+label+'</button>'
 function render(){
  if(!state)return
+ const result=state.reports?.[0]
+ if(result){
+  $('lastReport').innerHTML='<button id="reportJump" class="row"><span class=green>Alienware · '+esc(result.kind)+'</span><b>'+esc(result.project)+'</b><span class="summary">'+esc(result.text)+'</span><small>'+stamp(result)+' →</small></button>'
+  $('reportJump').onclick=()=>{openLinux();$('inbox').open=true;setTimeout(()=>$('inbox').scrollIntoView(),200)}
+ }
  const old=$('message'),focused=old&&document.activeElement===old,pos=old?.selectionStart
  const opened=new Set([...document.querySelectorAll('details[open]')].map(d=>d.id))
  $('capacity').textContent=(2-state.slots)+' of 2 slots reserved'
@@ -160,22 +165,25 @@ async function linuxState(action){
  if(linuxLast!==key||action){
  linuxLast=key
  const cap=data.capabilities
+ const recent=data.reports||[]
+ $('reports').innerHTML=recent.map(r=>'<article class="event"><div class="row"><b>'+esc(r.project)+'</b><span class="pill '+(r.kind==='BLOCKED'?'blocked':'done')+'">'+esc(r.kind)+'</span><time>'+stamp(r)+'</time></div><small>'+esc(r.title)+'</small><p>'+esc(r.text)+'</p></article>').join('')||'<small>No reports received yet.</small>'
+ $('inbox').querySelector('summary').textContent='Result inbox · '+recent.length
+ const currentReport=recent.find(r=>r.id===data.brief?.id)
  const label=data.at?'Authenticated · '+new Date(data.at).toLocaleString():data.paired?'Profile issued · waiting for first fetch':'Awaiting setup'
  const open=data.status==='open'
  let html='<b class="'+(data.at?'green':'gold')+'">'+esc(label)+'</b>'
  if(cap)html+='<p>'+cap.threads+' logical processors · Git '+(cap.git?'✓':'missing')+' · Node '+(cap.node?'✓':'missing')+' · Freebuff '+(cap.cli?'✓':'not on PATH')+'</p>'
  if(data.brief){
- const fetched=data.at&&Date.parse(data.at)>=Date.parse(data.brief.at)
- html+='<small>Shared · '+esc(data.brief.project)+' · '+esc(new Date(data.brief.at).toLocaleString())+'</small><b class="'+(fetched?'green':'gold')+'">'+(fetched?'Brief requested · execution unconfirmed':'Waiting for the Alienware to fetch')+'</b><details><summary>View shared instructions</summary><p class="shared-task">'+esc(data.brief.task)+'</p></details>'
+ const fetched=data.brief.desktopAt
+ html+='<small>Shared · '+esc(data.brief.project)+' · '+esc(new Date(data.brief.at).toLocaleString())+'</small><b class="'+(fetched?'green':'gold')+'">'+(currentReport?'Desktop report on file':fetched?'Desktop brief requested':'Waiting for Desktop to fetch')+'</b><details><summary>View shared instructions</summary><p class="shared-task">'+esc(data.brief.task)+'</p></details>'
  }
+ if(currentReport)html+='<b class=green>'+esc(currentReport.kind)+' · Report received</b><p class="shared-task">'+esc(currentReport.text)+'</p>'
  if(data.status==='starting')html+='<p>Approve the temporary receiver in Windows.</p>'
  if(data.issue)html+='<p class=gold>'+esc(data.issue)+'</p>'
  if(open){
- const launch=data.brief&&data.at&&cap?.cli
- const cmd=launch?'cd "$(mktemp -d)" && '+data.fetch+' -o TASK.md && freebuff':data.command||data.fetch
- const hint=data.command?'Paste once into the Alienware terminal. This saves a private curl profile in ~/.config/deebuff.':launch?'Open this brief in a new scratch folder on Linux. No repository files are transferred.':'Fetch the current brief from the Alienware terminal.'
- html+='<small>Window open until '+esc(new Date(data.expires).toLocaleTimeString())+'</small><p>'+hint+'</p><textarea rows="4" readonly id="linuxCommand" aria-label="Linux command">'+esc(cmd)+'</textarea><button class=primary id="copyLinux">Copy '+(launch?'CLI launch ':'')+'command</button>'
- if(launch)html+='<p>At the Freebuff prompt, enter <b>Read TASK.md and do the task.</b></p><details><summary>Resume in this folder</summary><p>Exit with <code>/exit</code>. From the same terminal directory, run <code>freebuff --continue</code>. This resumes the last conversation without fetching a new brief.</p></details>'
+ const cmd=data.command||data.desktop
+ const hint=data.command?'One-time pairing in the Linux terminal.':'Paste once in a local Freebuff Desktop chat on the Alienware. For later assignments in the same chat, type “Deebuff”. Approve tool requests if prompted.'
+ html+='<small>Window open until '+esc(new Date(data.expires).toLocaleTimeString())+'</small><p>'+hint+'</p><textarea rows="5" readonly id="linuxCommand" aria-label="Desktop prompt">'+esc(cmd)+'</textarea><button class=primary id="copyLinux">Copy '+(data.command?'setup command':'Desktop prompt')+'</button>'
  }
  html+=data.status==='closed'?'<button data-linux="start" class=primary>'+(data.paired?'Open transfer window':'Pair Alienware')+'</button>':'<button data-linux="stop">Close window</button>'
  if(data.paired)html+='<button class=quiet data-linux="forget">Revoke device</button>'
@@ -189,7 +197,7 @@ async function linuxState(action){
 }
 function openLinux(){
  linuxLast=null
- if(!$('projectTask').value)$('projectTask').value='Check whether Freebuff CLI is installed. In a disposable project, verify interactive startup and resume. Report observed results, blockers and unknowns only. Do not change accounts, install tools or edit existing projects.'
+ $('projectTask').placeholder='Describe one task for Desktop and the checks you want reported.'
  $('linuxBox').showModal()
  linuxState()
 }
