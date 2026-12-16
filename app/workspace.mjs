@@ -13,6 +13,7 @@ export function setup(){
   code].join('\n')}
 }
 export async function mailbox(action,card){
+ if(action==='publish'&&card?.project===profile&&card.task.startsWith('Start the independent Deebuff project inbox'))action='inboxSetup'
  const r=await fetch(url+'/devices/legion',{signal:AbortSignal.timeout(6000),redirect:'error',...(action?{method:'POST',headers:{Origin:url,'Content-Type':'application/json'},body:JSON.stringify({action,card})}:{})})
  const result=await r.json()
  if(!r.ok)throw Error(result.error)

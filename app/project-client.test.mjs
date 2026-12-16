@@ -16,6 +16,10 @@ function send(act,slug,job,text){
 }
 const receipt=send('create','Test','b','first')
 assert.match(receipt,/DONE/)
+// The previous client exited on the first idle reply after a delivery.
+const idle=client.replace('cp "$mock/job" "$3"', 'if [[ "$1" == */desktop ]]; then echo "Already reported." > "$3"; else cp "$mock/job" "$3"; fi')
+fs.writeFileSync(path.join(tmp,'idle.sh'),idle+'\necho survived\n')
+assert.match(run('C:/Program Files/Git/bin/bash.exe',['idle.sh']),/survived/)
 assert.equal(send('create','Test','b','first'),receipt)
 assert.match(send('task','Test','c','test $(echo unsafe) 🌈'),/DONE/)
 assert.equal(fs.readFileSync(path.join(tmp,'repos/Test/tasks/'+'c'.repeat(32)+'.md'),'utf8'),'test $(echo unsafe) 🌈')

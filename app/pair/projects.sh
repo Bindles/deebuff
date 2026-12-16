@@ -18,10 +18,11 @@ while ((SECONDS<untilSec)); do
  get "$server/brief" -o head || continue
  grep -Eq '^PROJECT_V1 (create|task) ' head || continue
  get "$server/desktop" -o packet || continue
- read -r flag action project slug job data < <(grep -m1 '^PROJECT_V1 ' packet)
+ # A finished brief can remain visible while Desktop returns an idle notice.
+ read -r flag action project slug job data < <(grep -m1 '^PROJECT_V1 ' packet) || continue
  [[ "$flag" == PROJECT_V1 && "$project" =~ ^[a-f0-9]{32}$ && "$job" =~ ^[a-f0-9]{32}$ && "$slug" =~ ^[A-Za-z][A-Za-z0-9_-]{0,47}$ && "$data" =~ ^[A-Za-z0-9+/=]+$ ]] || continue
  [[ "$action" == create || "$action" == task ]] || continue
- addr=$(grep -oE 'https://10\.0\.0\.184:47832/result/[a-f0-9]{32}' packet | tail -1)
+ addr=$(grep -oE 'https://10\.0\.0\.184:47832/result/[a-f0-9]{32}' packet | tail -1) || continue
  [[ -n "$addr" && "$addr" != "$last" ]] || continue
  dir="$root/$slug"
  report(){ if printf '%s\n' "$1" | get --data-binary @- "$addr"; then last="$addr"; fi; }

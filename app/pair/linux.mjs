@@ -60,11 +60,20 @@ export function linux(dir,test=false,onReport=()=>{},device='alienware',fixtures
    }
    return view()
   }
-  if(action==='publish'){
+  if(action==='publish'||action==='inboxSetup'){
    const {project,task}=data
    if(!read('device.json')?.at)throw Error('Wait for the first authenticated fetch')
    if(typeof project!=='string'||typeof task!=='string'||!project.trim()||!task.trim()||project.length>90||task.length>5000||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(task+project))throw Error('Enter a project and a short task.')
    const active=current(),item={id:token().slice(0,32),project,task,at:new Date().toISOString()}
+   if(action==='inboxSetup'){
+    if(device!=='legion'||project!=='Legion project service')throw Error('Invalid inbox setup')
+    if(active?.task.startsWith('PROJECT_V1 ')&&!reports().some(r=>r.id===active.id&&r.kind==='DONE')){
+     if(active.desktopAt&&!reports().some(r=>r.id===active.id&&r.kind==='BLOCKED'))throw Error('A project delivery is still in progress.')
+     const {next=[],...pending}=active
+     write('brief.json',{...item,next:[pending,...next]})
+     return view()
+    }
+   }
    if(active&&!reports().some(r=>r.id===active.id&&r.kind==='DONE')){
     const next=active.next||[]
     if(next.length>=20)throw Error('This device already has 20 waiting tasks.')
@@ -160,6 +169,7 @@ export function linux(dir,test=false,onReport=()=>{},device='alienware',fixtures
      'If delivery fails, keep the result for retry after the operator reopens the window. Stop after this task.'
     ].join('\n\n').replace(/(DEEBUFF_REPORT')\n\n/,'$1\n').replace('\n\nDEEBUFF_REPORT\n','\nDEEBUFF_REPORT\n'))
    }
+   if(brief?.task.startsWith('PROJECT_V1 ')&&reports().some(r=>r.id===brief.id&&r.kind==='DONE'))return send(true,'Inbox idle.\n')
    send(true,brief?'Project: '+brief.project+'\n'+brief.task+'\n':''+name+' paired. No task selected yet.\n')
  }
  return {control,view,latest,handle,writer}

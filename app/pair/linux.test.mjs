@@ -67,6 +67,14 @@ try{
  assert.match(await runIn(dir2,"echo 'DONE legion smoke ok' | "+report),/received/)
  assert.equal(b.latest()[0].text,'legion smoke ok')
  assert.equal(b.latest()[0].project,'Legion')
+ const pending=b.control('publish',{project:'Example',task:'PROJECT_V1 task example'}).brief
+ b.control('publish',{project:'Later',task:'Another brief'})
+ const repair=b.control('inboxSetup',{project:'Legion project service',task:'Example setup'}).brief
+ assert.equal(repair.next[0].id,pending.id)
+ assert.equal(repair.next[1].project,'Later')
+ const repairReport=(await runIn(dir2,cmd.replace('/brief','/desktop'))).match(/curl -q .*<</)[0].slice(0,-2)
+ await runIn(dir2,"echo 'DONE setup' | "+repairReport)
+ assert.equal(b.view().brief.id,pending.id)
  console.log('PASS legion enrollment uses its own profile, labels and report inbox')
 }finally{b.control('stop')}
 

@@ -5,6 +5,7 @@ import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {setup as inboxSetup} from './workspace.mjs'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import {handoff} from './handoff.mjs'
@@ -121,7 +122,9 @@ const server=http.createServer(async(req,res)=>{
       }
       const other=desktops[name==='legion'?'alienware':'legion']
       if(action==='start'&&['starting','open'].includes(other.view().status))return send(409,{error:'Close the other device transfer window first.'})
-      if(action==='start'&&alien.view().at&&desktops.legion.view().at){
+      if(action==='inboxSetup'&&name==='legion'){
+        desktops.legion.control('inboxSetup',inboxSetup())
+      }else if(action==='start'&&alien.view().at&&desktops.legion.view().at){
         alien.control('start',{partner:desktops.legion})
       }else{
         if(alien.view().duo&&name==='legion'&&['stop','forget'].includes(action))alien.control('stop')
