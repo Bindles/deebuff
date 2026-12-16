@@ -3,8 +3,18 @@ import {elapsedLabel} from './modules/legion-29/index.mjs'
 import {shortTitle} from './modules/legion-27/index.mjs'
 const names={alienware:'Alienware',legion:'Legion'}
 const plain=s=>String(s??'').replace(/[\x00-\x1f\x7f-\x9f]/g,' ').trim().slice(0,700)
-export function updates({items,devices,reports},reviews=[],queue=[]){
+export function updates({items,devices,reports},reviews=[],queue=[],projects=[]){
  const rows=[]
+ const tickets=new Set()
+ const closed=devices.find(d=>d.name==='legion')?.status!=='open'
+ for(const p of projects)for(const j of p.jobs){
+  tickets.add(j.ticket)
+  const queued=j.state==='queued',create=j.action==='create'
+  rows.push({key:'inbox-'+j.id,at:new Date(j.received||j.at).toISOString(),source:'Legion',kind:'Project inbox',project:p.name,
+   title:(create?'New project · ':'Task · ')+plain(j.text).slice(0,90),
+   state:queued&&closed?'blocked':j.state,label:queued?(closed?'Transfer closed':'Awaiting receipt'):j.state==='blocked'?'Blocked':create?'Creation reported':'Task saved',
+   description:plain(j.issue||j.text),sha:j.sha?.slice(0,7),events:[],link:'#inboxOpen'})
+ }
  for(const item of items){
   const last=item.events.at(-1)
   const owner=item.owner||last?.by
@@ -34,6 +44,7 @@ export function updates({items,devices,reports},reviews=[],queue=[]){
   rows.push({key:q.key,at:new Date(q.at||0).toISOString(),project:'Deebuff',source:'Queue',kind:'Build',title:shortTitle(q.task),description:plain(q.proof),events:[],state:q.state==='blocked'?'blocked':'queued',label:q.state==='blocked'?'Assignment blocked':'Waiting for writer',link:'#backlog'})
  }
  for(const r of reports){
+  if(tickets.has(r.id)||r.title?.startsWith('PROJECT_V1 '))continue
   const key='report-'+r.id
   if(rows.some(x=>x.key===key))continue
   rows.push({key,at:r.at,source:names[r.device],kind:'Desktop',title:shortTitle(r.title),project:r.project,

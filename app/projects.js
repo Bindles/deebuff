@@ -49,7 +49,7 @@ $('scan').onclick=()=>load('scan')
 $('watch').onclick=()=>load(data?.end>Date.now()?'stop':'watch')
 load()
 window.addEventListener('focus',()=>load())
-setInterval(()=>load(),120000)
+setInterval(()=>{if(!document.hidden)load()},120000)
 let pulse,notice
 function toast(text){
  $('toast').textContent=text;$('toast').hidden=false;clearTimeout(notice);notice=setTimeout(()=>$('toast').hidden=true,5500)
@@ -74,6 +74,11 @@ async function fleet(){
  try{
   const devices=await (await fetch('/fleet')).json()
   if(!devices.length)throw Error()
+  $('capList').innerHTML=devices.map(d=>{
+   const c=d.capabilities
+   const tools=c?['git','node','cli'].filter(k=>c[k]).map(k=>({node:'Node.js',git:'Git',cli:'Freebuff CLI'})[k]).join(' · '):''
+   return '<div class="callout"><b>'+esc(d.name==='legion'?'Legion':'Alienware')+'</b><p>'+esc(tools||'No tools reported')+'</p><small>'+esc(c?.threads?c.threads+' threads':'Unknown CPU')+' · '+(d.status==='open'?'Transfer open':'Transfer closed')+'</small></div>'
+  }).join('')+'<small>Tools run on their host. Shared builds are not enabled yet.</small>'
   window.lastFleet=devices;window.dispatchEvent(new CustomEvent('fleet-update',{detail:devices}))
   $('remotes').innerHTML=devices.map(d=>{
    const waiting=d.stage==='Ready to fetch'
@@ -82,8 +87,8 @@ async function fleet(){
    if(w?.card){
     const ready=w.state==='review'&&d.delivery==='review'
     const merged=d.delivery==='done'
-    const phase=merged?(w.online?'Ready for work':'Offline'):ready?'Review code':!w.armed?'Stopped':d.status!=='open'?'Window closed':w.state==='blocked'?'Blocked':!w.online?(w.seen?'Disconnected':'Start once'):{queued:'Queued',writing:'Writing code',generating:'Generating',review:'Idle'}[w.state]||w.state
-    const meta=w.error||(ready?'Open diff to verify':!w.armed?'Session ended':w.online?'Last contact · '+w.age:'In Desktop, type '+(d.name==='legion'?'Deebuff':'/deebuff'))
+    const phase=d.status!=='open'&&!ready?'Transfer closed':merged?(w.online?'Ready for work':'Offline'):ready?'Review code':!w.armed?'Stopped':d.status!=='open'?'Window closed':w.state==='blocked'?'Blocked':!w.online?(w.seen?'Disconnected':'Start once'):{queued:'Queued',writing:'Writing code',generating:'Generating',review:'Idle'}[w.state]||w.state
+    const meta=d.status!=='open'&&!ready?'Open Remote project to connect':w.error||(ready?'Open diff to verify':!w.armed?'Session ended':w.online?'Last contact · '+w.age:'In Desktop, type '+(d.name==='legion'?'Deebuff':'/deebuff'))
     return '<article class="worker"><a href="/board#DB-'+esc(w.card)+'">'+station(label,phase,(merged?'✓ ':'')+w.title.replace(/^Implement (\w+)\([^)]*\).*/,(_,name)=>name.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase())),'DB-'+w.card+'  ·  '+meta,w.online||ready?'green':'gold')+'</a><div class="row"><div class="meter '+(w.online?'connected':'')+'"><span></span><span></span><span></span></div><span class="fill"></span>'+(w.armed?'<button data-stop="'+d.name+'">Stop writer</button>':'')+'</div></article>'
    }
    const state=d.status!=='open'?'Closed':waiting?'Needs Desktop start':d.stage
@@ -151,9 +156,10 @@ live.onmessage=()=>{window.dispatchEvent(new Event('refresh-feed'));$('network')
 live.onerror=()=>{$('network').textContent='Offline · retrying'}
 fleet()
 live.addEventListener('inventory',()=>load())
-live.addEventListener('devices',fleet)
+live.addEventListener('devices',()=>{fleet();if($('inboxBox').open&&!inboxBusy)inboxLoad()})
 live.addEventListener('board',()=>{fleet();window.dispatchEvent(new Event('refresh-feed'));if($('inboxBox').open&&!inboxBusy)inboxLoad()})
-setInterval(fleet,60000)
+setInterval(()=>{if(!document.hidden)fleet()},60000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)fleet()})
 $('build').onclick=()=>{$('buildError').textContent='';$('buildBox').showModal()}
 $('dismiss').onclick=()=>$('buildBox').close()
 $('buildForm').onsubmit=async e=>{
@@ -181,6 +187,7 @@ async function inboxRequest(body){
  return data
 }
 function inboxMode(){
+ $('inboxSend').textContent=$('inboxProject').value==='__new'?'Queue project on Legion':'Queue task on Legion'
  $('inboxNameRow').hidden=$('inboxProject').value!=='__new'
 }
 function inboxShow(projects){
@@ -193,10 +200,24 @@ function inboxShow(projects){
  $('inboxProject').value=ids.has(current)?current:'__new'
  inboxMode()
 }
+function showTransfer(t){
+ const open=t.status==='open',starting=t.status==='starting'
+ $('transferStatus').textContent=starting?'Waiting for Windows approval':!open?'Transfer closed · requests stay queued':'Transfer open until '+new Date(t.expires).toLocaleTimeString()
+ $('transferHint').textContent=starting?'Approve the temporary transfer on Z760.':!open?'Open the six-hour window on Z760 for both paired PCs.':t.setup?(t.stage==='Fetched'?'Legion fetched setup. Waiting for a receipt.':'In the Legion Remote comm chat, send Deebuff once and supervise startup.'):'Check the receipts below. An open transfer alone does not confirm delivery.'
+ $('openTransfer').hidden=location.host!=='127.0.0.1:47830'||open||starting
+ $('inboxSetup').hidden=t.setup||!open
+}
+$('openTransfer').onclick=async()=>{
+ $('openTransfer').disabled=true
+ try{await inboxRequest({action:'openWindow'});await inboxLoad()}
+ catch(e){$('inboxError').textContent=e.message}
+ finally{$('openTransfer').disabled=false}
+}
 async function inboxLoad(){
  try{
   const data=await inboxRequest()
   inboxErrorClear()
+  if(data.transfer)showTransfer(data.transfer)
   inboxShow(data.projects||[])
  }catch(err){$('inboxList').innerHTML='';$('inboxError').textContent=err.message}
 }
@@ -212,6 +233,7 @@ $('inboxForm').onsubmit=async e=>{
  try{
   const result=await inboxRequest(id==='__new'?{action:'project',name,text}:{action:'task',id,text})
   $('inboxText').value='';$('inboxName').value=''
+  window.dispatchEvent(new Event('refresh-feed'))
   toast('Task '+result.state+' for the project inbox.')
   await inboxLoad()
  }catch(err){$('inboxError').textContent=err.message}

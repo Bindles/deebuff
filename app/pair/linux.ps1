@@ -18,12 +18,23 @@ try {
   $helper=Join-Path $PSScriptRoot 'permission.ps1'
   $arguments=@('-NoProfile','-NonInteractive','-File',('"'+$helper+'"'),'-ReceiverPid',$PID,'-Device',$Device)
   if($Extended){$arguments+="-Extended"}
-  $guard=Start-Process -FilePath "$PSHOME\powershell.exe" -WindowStyle Hidden -Verb RunAs -ArgumentList $arguments -PassThru
+  try {
+   $guard=Start-Process -FilePath "$PSHOME\powershell.exe" -WindowStyle Hidden -Verb RunAs -ArgumentList $arguments -PassThru
+  }catch{[Console]::Out.WriteLine('FAILED Windows administrator approval was not completed.');exit 1}
  }
  [Console]::WriteLine('READY '+$listener.LocalEndpoint.Port)
  $timer=[Diagnostics.Stopwatch]::StartNew()
  while($timer.Elapsed.TotalSeconds -lt $seconds){
-  if(!$SelfTest -and $guard.HasExited){throw 'Private firewall permission unavailable'}
+  if(!$SelfTest -and $guard.HasExited){
+   $reason=switch($guard.ExitCode){
+    21 {'Windows could not verify the receiver process.'}
+    22 {'Z760 needs its paired address on a private network.'}
+    23 {'Windows could not open the temporary private firewall rule.'}
+    default {'Windows transfer permission ended ('+$guard.ExitCode+').'}
+   }
+   [Console]::Out.WriteLine('FAILED '+$reason)
+   exit 1
+  }
   if(!$listener.Pending()){Start-Sleep -Milliseconds 100;continue}
   $client=$listener.AcceptTcpClient()
   $tls=$null

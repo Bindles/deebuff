@@ -94,6 +94,7 @@ export function linux(dir,test=false,onReport=()=>{},device='alienware',fixtures
   proc.on('error',e=>{issue=e.message})
   proc.on('close',()=>{clearTimeout(timer);status='closed';command='';child=null;partner=null})
   createInterface({input:proc.stdout}).on('line',line=>{
+   if(line.startsWith('FAILED ')){issue=line.slice(7,180);return}
    if(line.startsWith('READY ')){
     status='open';expires=Date.now()+duration;timer.refresh()
     url='https://'+(test?'127.0.0.1':'10.0.0.184')+':'+Number(line.slice(6))

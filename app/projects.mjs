@@ -1,7 +1,7 @@
 import {trusted,boardRoute} from './routes.mjs'
 import {boardLink,reviewAction} from './board-link.mjs'
 import {updates,summary} from './updates.mjs'
-import {workspace,inboxAction,profile as inboxProfile} from './workspace.mjs'
+import {workspace,inboxAction,profile as inboxProfile,mailbox} from './workspace.mjs'
 import {attentionRank} from './modules/alienware-23/index.mjs'
 import {contactAge} from './modules/legion-24/index.mjs'
 import {workSummary} from './modules/alienware-25/index.mjs'
@@ -39,6 +39,7 @@ export function serve(){
  const agent=pulse(path.join(root,'.git','deebuff','pulse.json'),()=>db,folders)
  const board=boardLink(kind=>agent.wake(kind))
  const inboxStore=workspace(inboxFile)
+ let reading
  let busy=false,issue=''
  async function refresh(){
   if(busy)return
@@ -58,11 +59,22 @@ export function serve(){
   const send=(code,type,data)=>{if(res.headersSent||res.destroyed)return;res.writeHead(code,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff'});res.end(data)}
   if(!trusted(req,root))return send(403,'text/plain','Unrecognized address')
   if(boardRoute(req,res))return
+  if(req.method==='POST'&&req.url==='/sidebar'&&req.headers.host===host&&req.headers['content-type']==='application/json'){
+   try{
+    reading??=exec('powershell.exe',['-NoProfile','-NonInteractive','-File',path.join(root,'app','sidebar.ps1')],{windowsHide:true,timeout:10000}).finally(()=>{reading=null})
+    return send(200,'application/json',JSON.stringify(JSON.parse((await reading).stdout)))
+   }catch{return send(503,'application/json','{}')}
+  }
   if(req.method==='POST'&&['/delegate','/inbox'].includes(req.url)&&req.headers['content-type']==='application/json'){
    try{
     let text='';req.setEncoding('utf8')
     for await(const part of req){text+=part;if(text.length>9000)throw Error('Task too long')}
     const body=JSON.parse(text)
+    if(req.url==='/inbox'&&body.action==='openWindow'){
+     if(req.headers.host!==host)return send(403,'application/json','{"error":"Open the transfer window on Z760."}')
+     const {status}=await mailbox('start')
+     return send(200,'application/json',JSON.stringify({status}))
+    }
     if(req.url==='/inbox')return send(200,'application/json',JSON.stringify(await inboxAction(body,inboxStore)))
     if(body.action==='decision')return send(200,'application/json',JSON.stringify(await reviewAction(body.decision)))
     const service=['newBuild','removeBuild','stopBuild'].includes(body.action)?buildsQueue:agent
@@ -94,7 +106,7 @@ export function serve(){
     try{
      const {devices,reports,items}=await board.read()
      if(req.url==='/updates'||req.url==='/status'){
-      const rows=updates({devices,reports,items},agent.state().jobs,buildsQueue.view())
+      const rows=updates({devices,reports,items},agent.state().jobs,buildsQueue.view(),inboxStore.view(reports))
       if(req.url==='/status')return send(200,'text/plain',summary(rows))
       return send(200,'application/json',JSON.stringify(rows))
      }
@@ -111,12 +123,15 @@ export function serve(){
    }
    if(req.url==='/inbox'){
     try{
-     const {reports}=await board.read()
-     return send(200,'application/json',JSON.stringify({projects:inboxStore.view(reports),profile:inboxProfile}))
+     const {reports,devices}=await board.read()
+     const peer=devices.find(d=>d.name==='legion')
+     const transfer={status:peer?.status||'closed',setup:peer?.project===inboxProfile&&peer.stage!=='DONE',stage:peer?.stage,expires:peer?.expires}
+     return send(200,'application/json',JSON.stringify({projects:inboxStore.view(reports),profile:inboxProfile,transfer}))
     }catch{return send(503,'application/json',JSON.stringify({error:'Inbox unavailable'}))}
    }
    if(req.url==='/data')return send(200,'application/json',JSON.stringify({...db,busy,issue}))
    const asset=new Map([['/',['projects.html','text/html']],['/projects.js',['projects.js','text/javascript']],['/feed.js',['feed.js','text/javascript']],['/alerts.js',['alerts.js','text/javascript']],['/prism.css',['prism.css','text/css']],['/types.js',['modules/alienware-30/index.mjs','text/javascript']],['/time.js',['modules/legion-31/index.mjs','text/javascript']],['/style.css',['style.css','text/css']]]).get(req.url)
+   if(req.url==='/accounts.js')return send(200,'text/javascript',fs.readFileSync(path.join(root,'app','accounts.js')))
    if(asset)return send(200,asset[1],fs.readFileSync(path.join(root,'app',asset[0])))
   }
   send(404,'text/plain','Unavailable')

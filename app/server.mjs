@@ -43,8 +43,8 @@ function snapshot(){
   })
   const reports=Object.entries(desktops).flatMap(([device,d])=>d.latest().map(r=>({...r,device}))).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30)
   const devices=Object.keys(desktops).map(name=>{
-    const {status,expires,at,brief,reports,issue}=deviceView(name)
-    return {writer:desktops[name].writer.view(),name,status,expires,at,issue,project:brief?.project,title:brief?.task.split('\n')[0],queued:brief?.next?.length||0,
+    const {status,expires,at,brief,reports,issue,capabilities}=deviceView(name)
+    return {writer:desktops[name].writer.view(),name,status,expires,at,issue,capabilities,project:brief?.project,title:brief?.task.startsWith('PROJECT_V1 ')?'Project inbox delivery':brief?.task.split('\n')[0],queued:brief?.next?.length||0,
       stage:reports.find(r=>r.id===brief?.id)?.kind||(brief?.desktopAt?'Fetched':brief?'Ready to fetch':at?'Paired':'Unpaired')}
   })
   return {items,reports,devices,version:db.events.length,helper:db.helper,slots:2-Number(!!db.helper)-items.filter(i=>['active','review','blocked'].includes(i.status)&&!i.parked).length}

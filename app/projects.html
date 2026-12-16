@@ -3,10 +3,15 @@
 <title>Deebuff · Control room</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/prism.css">
 <body id="control"><header><div class="wrap row"><b class="brand"><svg width="37" height="37" viewBox="0 0 40 40" fill="none"><defs><linearGradient id="sun" x2="1" y2="1"><stop stop-color="#8affdb"/><stop offset=".34" stop-color="#89abff"/><stop offset=".67" stop-color="#ea85ff"/><stop offset="1" stop-color="#ffce75"/></linearGradient></defs><path d="M5 7h18L36 20 23 33H5l9-13z" stroke="url(#sun)" stroke-width="5" stroke-linejoin="round"/><path d="m20 14 6 6-6 6" stroke="white" stroke-width="3"/></svg>Deebuff</b><span class="fill"></span><small id="network">Connecting…</small><a class="projects" href="/board">Board ↗</a><button id="bell" aria-label="Notification settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM9 20q3 4 6 0"/><circle cx="18" cy="5" r="4" fill="#fa89bf" stroke="#161523"/></svg> Alerts</button></div></header>
 <main class="wrap">
-<div class="headline row"><h1>Control room</h1><span class="fill"></span><button id="pause">Pause reviews</button><button id="assign">Delegate review</button><button id="inboxOpen">Inbox</button><button class="primary" id="build">＋ Build a feature</button></div>
+<div class="headline row"><h1>Control room</h1><span class="fill"></span><button id="pause">Pause reviews</button><button id="assign">Delegate review</button><button id="inboxOpen">＋ Remote project</button><button class="primary" id="build">＋ Build a feature</button></div>
 <div class="telemetry"><span id="connected">Checking writers</span><span id="countdown"></span><span id="usage"></span><span>Local inference</span></div>
 <div class="stations"><article id="local"></article><div id="remotes"></div></div>
+<details id="toolHosts"><summary>Tool inventory · last pairing</summary><div id="capList" class="row"></div></details>
 <section class="journal" aria-label="Activity">
+<div id="accounts" hidden>
+<div class="row"><h2>Workspaces</h2><small id="snapshot" role="status"></small><span class="fill"></span><input id="findChat" type="search" placeholder="Find any chat or project" aria-label="Find any chat or project"><button id="syncAccounts">Refresh chats</button></div>
+<div id="profiles"></div>
+</div>
 <div class="row"><h2>Activity</h2><small id="fresh" role="status"></small><span class="fill"></span><button id="catchup">Mark seen</button><button id="brief">Copy update</button></div>
 <div class="row scopes"><div id="views"></div><span class="fill"></span><select id="scope" aria-label="Project filter"><option value="">All projects</option></select></div>
 <div id="stream"></div><button id="moreRows">Show earlier activity</button>
@@ -18,16 +23,17 @@
 <label>Give it a test case<textarea id="proof" required maxlength="1200" rows="3" placeholder="0 returns All clear, 1 returns One waiting, 2 returns 2 waiting."></textarea></label>
 <details><summary>Function name · optional</summary><input id="symbol" placeholder="waitingLabel" pattern="[A-Za-z][a-zA-Z0-9]{1,39}"></details>
 <p role="alert" id="buildError"></p><button class="primary" id="queueBuild">Send to next available writer</button></form></dialog>
-<dialog id="inboxBox"><div class="stack"><div class="row"><h2>Project inbox</h2><span class="fill"></span><button type="button" id="inboxClose">Close</button></div>
-<small>Independent Git folders on Legion under C:\project. Each brief creates one task file and one commit. Delivery returns a commit ID.</small>
-<div id="inboxList" class="stack"></div>
+<dialog id="inboxBox"><div class="stack"><div class="row"><h2>Legion · Projects & tasks</h2><span class="fill"></span><button type="button" id="inboxClose">Close</button></div>
+<div class="callout stack"><b id="transferStatus">Checking transfer…</b><small id="transferHint"></small><button type="button" id="openTransfer" hidden>Open private transfer · 6 hours</button></div>
+<small>Creates a Git folder under C:\project on Legion and commits the brief. Open that folder in Freebuff Desktop to start a chat. Tasks are saved as notes.</small>
+
 <form class="stack" id="inboxForm">
 <label>Project<select id="inboxProject"></select></label>
 <label id="inboxNameRow">New project name<input id="inboxName" maxlength="48" placeholder="weekend-notes"></label>
 <label>Task brief<textarea id="inboxText" required maxlength="1200" rows="3" placeholder="Add one small task. Never include secrets."></textarea></label>
 <p id="inboxError" role="alert"></p>
-<div class="row"><button type="button" id="inboxSetup">Start inbox on Legion</button><span class="fill"></span><button class="primary" id="inboxSend">Send to inbox</button></div>
-</form></div></dialog>
+<div class="row"><button type="button" id="inboxSetup">Queue inbox setup</button><span class="fill"></span><button class="primary" id="inboxSend">Send to inbox</button></div>
+</form><div id="inboxList" class="stack"></div></div></dialog>
 <details id="tools"><summary>Local reviews &amp; live file changes</summary><section class="signals"><div><div class="row"><h3>Local reviews</h3><span class="fill"></span><small>Automatic · Read only</small></div><div id="activity"></div></div>
 <div><div class="row"><h3>Live changes</h3><span class="fill"></span><small id="watching"></small></div><div id="changes"></div></div></section></details>
 <div class="row headline"><h2>My projects</h2><span class="fill"></span><input type="search" id="search" placeholder="Find project, branch or note" aria-label="Search projects"><button id="scan">Refresh</button><button id="watch"></button></div>

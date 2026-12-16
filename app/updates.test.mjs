@@ -25,3 +25,18 @@ if(process.argv.includes('--live')){
  assert.match(await status.text(),/Deebuff/)
 }
 console.log('PASS activity labels, durations, parked decisions, queue and per-project receipts')
+
+// Fictional project receipts and transfer interruptions.
+{
+ const packet={id:'abc',ticket:'ticket',action:'create',at:1,text:'Sample project',state:'queued'}
+ const input={items:[],devices:[{name:'legion',status:'closed'}],reports:[]}
+ const feed=()=>updates(input,[],[],[{name:'Sample',jobs:[packet]}])
+ assert.equal(feed()[0].label,'Transfer closed')
+ input.devices[0].status='open'
+ assert.equal(feed()[0].label,'Awaiting receipt')
+ input.reports.push({id:'ticket',device:'legion',title:'PROJECT_V1 create',kind:'DONE'})
+ Object.assign(packet,{state:'delivered',received:2,sha:'a'.repeat(40)})
+ assert.equal(feed().length,1)
+ assert.equal(feed()[0].label,'Creation reported')
+ assert.equal(feed()[0].sha,'aaaaaaa')
+}

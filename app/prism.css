@@ -31,3 +31,23 @@
 @media(max-width:550px){#network{display:none}#control .headline{margin-top:16px;gap:7px}#control .headline button,#control button.primary{font-size:12px;padding:9px}.telemetry{font-size:12px}.brand{gap:5px}.brand svg{width:29px}.journal .row{gap:6px}.journal>.row button{font-size:12px;padding:7px}.journal #views button{padding:7px}.journal h2{font-size:18px}#fresh{font-size:11px}#bell{font-size:12px;padding:7px}}
 
 #control #views button:not(.primary){background:none}#control #views button[aria-pressed=true]:not(.primary){background:#343150;color:#e0d9ff}#countdown:empty{display:none}#decision .story{min-width:0}.story button{margin-right:12px}
+#accounts{padding:6px 0 18px;margin-bottom:18px;border-bottom:1px solid #ffffff18}
+#profiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:14px;align-items:start}
+#profiles details{--accent:#69e6c4;background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 9%,#121522),#121522);border:1px solid color-mix(in srgb,var(--accent) 28%,#141522);border-radius:14px;overflow:hidden}
+#profiles details:nth-child(2){--accent:#86b6ff}
+#profiles details:nth-child(3){--accent:#dc9aff}
+#profiles details:nth-child(4){--accent:#ffb780}
+#profiles summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 10px;cursor:pointer;padding:14px;align-items:center}
+#profiles summary i{grid-row:span 2;border-radius:12px;font:800 16px/38px system-ui;color:#111525;background:var(--accent);width:38px;text-align:center}
+#profiles summary span{grid-column:3;grid-row:1/3;color:var(--accent)}
+#profiles details[open] summary span{transform:rotate(180deg)}
+#profiles summary b,#profiles summary small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#profiles .profile-body{padding:0 12px 10px;overflow-wrap:anywhere;max-height:390px;overflow-y:auto}
+#profiles input{min-width:0;flex:1;width:90px}
+#profiles .profile-body>button{display:grid;gap:3px;width:100%;text-align:left;white-space:normal;padding:10px;margin-top:6px;font-size:13px}
+#profiles .profile-body>button small{color:var(--accent)}
+#profiles .profile-body>small{display:block;margin:9px 0}
+@media(max-width:1000px){#profiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:570px){#profiles{grid-template-columns:1fr}#accounts>.row{flex-wrap:wrap}#findChat{width:100%}}
+
+#toolHosts{margin:10px 0 18px;color:#a3b1ce;font-size:13px}#toolHosts summary{cursor:pointer}#capList{margin-top:10px;flex-wrap:wrap}#capList .callout{flex:1;min-width:190px}#inboxBox .callout p{overflow-wrap:anywhere}#inboxBox [hidden]{display:none}
