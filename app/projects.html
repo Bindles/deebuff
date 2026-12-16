@@ -1,8 +1,19 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Deebuff · My projects</title><link rel="stylesheet" href="/style.css">
-<header><div class="wrap row"><b class="brand"><i></i>Deebuff</b><span class="fill"></span><a class="projects" href="http://127.0.0.1:47831/">Work queue →</a></div></header>
-<main class="wrap"><div class="row headline"><h1>My projects</h1><span class="fill"></span><input type="search" id="search" placeholder="Find project, branch or note" aria-label="Search projects"><button id="scan">Refresh</button><button id="watch"></button></div>
+<title>Deebuff · Control room</title><link rel="stylesheet" href="/style.css">
+<body id="control"><header><div class="wrap row"><b class="brand"><i></i>Deebuff</b><span class="fill"></span><small id="network">Connecting…</small><a class="projects" href="http://127.0.0.1:47831/">Delivery board ↗</a></div></header>
+<main class="wrap">
+<div class="headline row"><h1>Control room</h1><span class="fill"></span><button id="pause">Pause queue</button><button class="primary" id="assign">＋ Delegate</button></div>
+<div class="stations"><article id="local"></article><div id="remotes"></div></div>
+<section class="signals"><div><div class="row"><h3>Local reviews</h3><span class="fill"></span><small>Automatic · Read only</small></div><div id="activity"></div></div>
+<div><div class="row"><h3>Live changes</h3><span class="fill"></span><small id="watching"></small></div><div id="changes"></div></div></section>
+<div class="row headline"><h2>My projects</h2><span class="fill"></span><input type="search" id="search" placeholder="Find project, branch or note" aria-label="Search projects"><button id="scan">Refresh</button><button id="watch"></button></div>
 <p id="summary" role="status">Reading local snapshot…</p><small id="coverage"></small>
 <nav id="tabs"></nav><section id="wall"></section></main>
-<script src="/projects.js"></script></html>
+<dialog id="composer"><form class="stack" id="send"><div class="row"><h2>Delegate work</h2><span class="fill"></span><button type="button" id="close">Close</button></div>
+<label>Project<select id="project" required></select></label>
+<label>Worker<select id="target"><option value="local">Automatic · Local Qwen</option><option value="alienware">Freebuff Desktop · Alienware</option><option value="legion">Freebuff Desktop · Legion</option></select></label>
+<label>What do you need?<textarea rows="5" id="task" maxlength="5000" required placeholder="Describe the decision or review you need…"></textarea></label>
+<div class="row"><button type="button" id="useNote">Use next step</button><button type="button" id="quick">Review Git status</button></div>
+<div id="options"><label><input type="checkbox" id="diffOpt"> Include a local source diff excerpt</label><br><label><input type="checkbox" id="follow" checked> Recheck once if files change during review</label></div><small id="mode"></small><p id="problem" role="alert"></p><button class="primary" id="submit"></button></form></dialog>
+<div hidden id="toast" role="status"></div><script src="/projects.js"></script></body></html>

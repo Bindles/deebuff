@@ -6,12 +6,20 @@ From the gaming PC, recover a project, see what changed, recognize which machine
 
 ## Available in this build
 
-- Start Deebuff.cmd opens Mission Control on loopback port 47831. My projects opens port 47830. The coordinator can run with the browser closed. Keep the host running and awake.
+- Start Deebuff.cmd opens Control room on loopback port 47830. Delivery board uses 47831. The coordinator can run with the browser closed. Keep the host running and awake.
 - My projects scans Git metadata under C:\project and the parent ChatGPT folder on this PC, two levels deep, up to 80 checkouts. Exclude Buffer-prefixed folders, worker folders, hidden folders and links. Remember the last observation for missing checkouts. Group likely related histories, keep every checkout separate and retain unknown push state. A common history is a hint, never permission to merge, deduplicate files or delete.
 - The first watch lasts six hours. Check about every 15 minutes in a separate process. Stop watch prevents future scans. Refresh requests one scan. A snapshot records branch, head, local counts and upstream distance. A change in a count or tip can be observed. Same-count edits between scans may be invisible. Notes are local to the current browser, separate from Git and from remote briefs.
 - Draft for either paired Desktop opens a project-labelled composer. Only the submitted project and instructions travel. Neither repository access nor a working folder follows from the label.
 - Each PC has one current assignment and up to twenty pending. A manual Desktop request fetches one. UPDATE records progress. BLOCKED keeps ownership and needs a decision. DONE records claimed completion and exposes the next item. Skip invalidates the old address. Late results cannot advance the next task. Keep evidence separate from approval.
 - A single six-hour private receiver serves two paired addresses with separate credentials and pinned certificates. Stop either window to stop both. Enrollment and the legacy connectivity probe retain short windows. Manual Desktop initiation remains necessary. Closing the browser does not end the receiver. Logs and pairing material stay on the coordinator. No remote shell, unattended model calls, automatic account changes or new paid service.
+
+## Automatic local reviews and change feed
+
+Select Delegate, choose a project and enter a review prompt. Automatic uses Ollama on localhost port 11434 and the installed qwen35-fast:latest model. The worker holds one local inference at a time and checks for Fortnite before starting. A running job can be cancelled. Pause prevents new starts. No shell actions, paid API calls, self-approval or repository edits come from the model. Review the advice independently. If Ollama is offline the task is blocked.
+
+The prompt includes cached Git metadata and a bounded subset of source filenames since the previous completed review. An optional local diff includes up to 4,000 characters of tracked source changes against HEAD. A live watch groups saves over 450 ms. It ignores hidden, dependency and build folders and covers selected source extensions. Git counts refresh separately. The last 160 batches and up to 100 review records including prompts and responses are saved in the coordinator Git metadata directory. A changed filename does not imply a successful build or identify the author.
+
+A review can schedule one follow-up if a change is observed during inference. New edits after completion mark the earlier advice as potentially stale. The feed cannot change an in-flight model context or send unsolicited updates to Freebuff. Watch expiration ends file monitoring. The local queue remains available. Jobs interrupted during inference need review before resubmission.
 
 ## Delegation contract
 
@@ -25,7 +33,7 @@ From the gaming PC, recover a project, see what changed, recognize which machine
 | Gate | Demonstration | State |
 | --- | --- | --- |
 | Recover | Find one project among 18, its outstanding work and a next step within 15 seconds | Local view built, human timing pending |
-| Deliver | Both paired PCs fetch different tasks during one window, send receipts, and fail to read each other's work | Loopback passed, simultaneous live evidence pending |
+| Deliver | Both paired PCs fetch different tasks during one window, send receipts, and fail to read each other's work | Both real devices reported DONE in one shared window. Cross-device denial verified on loopback. |
 | Build | One supervised remote writer hands back a reviewed isolated change without moving personal files | Pending checkout transport and independent verification |
 | Continue | Interrupt a six-hour run, reconnect, recover remaining work without duplicate writes or quota surprises | Local watch available, distributed run pending |
 | Everywhere | Enrolled phone can inspect, pause and answer one blocked task from outside Wi-Fi | Pending authenticated remote access |

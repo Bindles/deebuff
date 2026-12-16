@@ -1,3 +1,4 @@
+import {pulse} from './pulse.mjs'
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
@@ -10,6 +11,8 @@ const host='127.0.0.1:47830'
 const store=path.join(root,'.git','deebuff','projects.json')
 const exec=promisify(execFile)
 const duration=6*3600000
+const folders=['C:/project']
+if(path.basename(path.dirname(root)).toLowerCase()==='chatgpt')folders.push(path.dirname(root))
 export function merge(previous,report){
  const known=new Map(previous.map(c=>[c.checkoutId,c]))
  const rows=report.checkouts.map(c=>{
@@ -22,6 +25,7 @@ export function merge(previous,report){
 }
 export function serve(){
  let db=fs.existsSync(store)?JSON.parse(fs.readFileSync(store)):{rows:[],end:Date.now()+duration}
+ const agent=pulse(path.join(root,'.git','deebuff','pulse.json'),()=>db,folders)
  let busy=false,issue=''
  async function refresh(){
   if(busy)return
@@ -32,30 +36,54 @@ export function serve(){
    const next={rows:merge(db.rows,report),at:report.generatedAt,end:db.end,roots:report.roots,errors:report.errors.length}
    fs.writeFileSync(store+'.tmp',JSON.stringify(next))
    fs.renameSync(store+'.tmp',store)
-   db=next
+   db=next;agent.watch()
    issue=''
   }catch{issue='Scan interrupted. Showing the last saved results.'}
   finally{busy=false}
  }
- const server=http.createServer((req,res)=>{
+ const server=http.createServer(async(req,res)=>{
   const send=(code,type,data)=>{res.writeHead(code,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff'});res.end(data)}
   if(req.headers.host!==host||req.headers.origin&&req.headers.origin!=='http://'+host)return send(403,'text/plain','Local only')
+  if(req.method==='POST'&&req.url==='/delegate'&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'){
+   try{
+    let text='';req.setEncoding('utf8')
+    for await(const part of req){text+=part;if(text.length>9000)throw Error('Task too long')}
+    return send(200,'application/json',JSON.stringify(await agent.action(JSON.parse(text))))
+   }catch(e){return send(409,'application/json',JSON.stringify({error:e.message}))}
+  }
   if(req.method==='POST'&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'&&['/scan','/watch','/stop'].includes(req.url)){
    if(req.url!=='/scan'){
     db.end=req.url==='/watch'?Date.now()+duration:0
-    fs.writeFileSync(store,JSON.stringify(db))
+    fs.writeFileSync(store,JSON.stringify(db));agent.watch()
    }
    if(req.url!=='/stop')refresh()
    return send(202,'application/json','{}')
   }
   if(req.method==='GET'){
+   if(req.url==='/pulse')return send(200,'application/json',JSON.stringify(agent.state()))
+   if(req.url==='/live'){
+    res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store'})
+    return agent.stream(res)
+   }
+   if(req.url.startsWith('/delta?')){
+    const q=new URL(req.url,'http://'+host).searchParams
+    return send(200,'application/json',JSON.stringify(agent.delta(Number(q.get('since'))||0,q.get('id'))))
+   }
+   if(req.url==='/fleet'){
+    try{
+     const r=await fetch('http://127.0.0.1:47831/state',{redirect:'error',signal:AbortSignal.timeout(2000)})
+     const {devices,reports}=await r.json()
+     return send(200,'application/json',JSON.stringify(devices.map(d=>({...d,last:reports.find(e=>e.device===d.name)}))))
+    }catch{return send(503,'application/json','[]')}
+   }
    if(req.url==='/data')return send(200,'application/json',JSON.stringify({...db,busy,issue}))
    const asset=new Map([['/',['projects.html','text/html']],['/projects.js',['projects.js','text/javascript']],['/style.css',['style.css','text/css']]]).get(req.url)
    if(asset)return send(200,asset[1],fs.readFileSync(path.join(root,'app',asset[0])))
   }
   send(404,'text/plain','Unavailable')
  })
- server.on('error',e=>console.warn('Project view',e.code))
+ server.on('error',e=>{agent.close();console.warn('Project view',e.code)})
+ server.on('close',()=>agent.close())
  server.listen(47830,'127.0.0.1',()=>{
   if(db.end>Date.now())refresh()
   setInterval(()=>{if(db.end>Date.now()&&(!db.at||Date.now()-Date.parse(db.at)>=900000))refresh()},60000).unref()
@@ -65,8 +93,7 @@ export function serve(){
 if(process.argv[1]&&path.resolve(process.argv[1])===here){
  if(process.argv[2]==='measure'){
   const {discover}=await import('../inventory/discover.mjs')
-  const folders=['C:/project']
-  if(path.basename(path.dirname(root)).toLowerCase()==='chatgpt')folders.push(path.dirname(root))
+
   console.log(JSON.stringify(discover(folders,{maxCheckouts:80,maxDepth:2,exclude:['buffer','workers']})))
  }else serve()
 }

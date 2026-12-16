@@ -14,3 +14,19 @@ nav{gap:6px;border-bottom:1px solid var(--edge);margin-bottom:22px}nav button{ba
 
 a.projects{color:var(--green);font-size:15px;text-decoration:none;font-weight:600}a.projects:hover{text-decoration:underline}
 #tabs{margin-top:20px}#wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(335px,100%),1fr));gap:18px;padding-bottom:36px;align-items:start}#wall article{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:20px;min-width:0;overflow-wrap:anywhere}#wall .callout{gap:6px}#wall h2{font-size:21px}#wall input{width:100%}#wall a{font-size:14px}
+#control{background:radial-gradient(ellipse at 22% 0%,#1c2928 0,transparent 38rem),#0d1015;min-height:100vh}
+#control header{background:#101419cf}#network{color:var(--green)}
+.stations,.signals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0}
+#remotes{display:contents}.stations article,.stations a,.signals>div{padding:18px 20px;background:linear-gradient(125deg,#1a2029,#141820);border:1px solid #303742;border-radius:16px;text-decoration:none;color:inherit;min-width:0}
+.stations #local{background:linear-gradient(135deg,#21342e,#141e22);border-color:#385345}
+.stations a:hover{border-color:#94bba2}.stations p{margin:15px 0 6px;color:#d8dee6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.signals{grid-template-columns:1fr 1fr}.signals>div{background:#12161c}.signals h3{font-weight:600}
+#activity,#changes{margin-top:10px;max-height:220px;overflow:auto;scrollbar-width:thin}
+#activity details,.change{border-top:1px solid var(--edge);padding:11px 0;font-size:14px;overflow-wrap:anywhere}
+#activity summary{cursor:pointer}#activity p{white-space:pre-wrap;margin:10px 0}
+.change{display:flex;gap:14px;align-items:center}.change time,.change span{font:13px Consolas,monospace;color:var(--muted)}.change span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#composer{width:min(540px,96vw);padding:24px}#composer select{display:block;background:#11171d;border:1px solid #36424b;color:var(--ink);padding:12px;border-radius:9px;font:inherit;width:100%;margin-top:6px}
+#composer label{min-width:0}#composer textarea{width:100%;margin-top:6px}#problem:empty{display:none}
+@media(max-width:800px){.stations,.signals{grid-template-columns:1fr;gap:9px}.stations article,.stations a,.signals>div{padding:13px 15px}.stations p{margin:5px 0}#control .headline h1{width:100%}}
+
+#activity summary{white-space:normal;overflow-wrap:anywhere;font-weight:500}#activity summary span{display:inline-block;margin-right:6px;text-transform:capitalize;font-weight:600}.stations small{font-variant-numeric:tabular-nums}

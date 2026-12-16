@@ -10,7 +10,7 @@ function render(){
  const watching=data.end>Date.now(),rows=data.rows
  $('watch').textContent=watching?'Stop watch':'Watch for 6 hours'
  $('scan').disabled=data.busy
- $('summary').textContent=data.issue||(data.busy?'Refreshing…':'This PC · '+rows.filter(r=>!r.missing).length+' checkouts seen · '+date(data.at))+(watching?' · Checking every 15 min until '+date(data.end):' · Watch off')
+ $('summary').textContent=data.issue||(data.busy?'Refreshing…':'This PC · '+rows.filter(r=>!r.missing).length+' checkouts seen · '+date(data.at))+(watching?' · Git refresh every 15 min until '+date(data.end):' · Watch off')
  $('coverage').textContent='Git status only · C:\\project and Documents/ChatGPT · Two levels deep'+(data.roots?.some(r=>r.truncated)?' · Deeper folders skipped':'')+(data.errors?' · '+data.errors+' scan issues':'')
  const groups=new Map()
  for(const r of rows){
@@ -31,7 +31,7 @@ function render(){
   return '<article class="stack"><div class="row"><h2>'+esc(title)+'</h2><span class="fill"></span><small>'+(g.length>1?g.length+' related checkouts':'')+'</small></div>'+g.map(r=>{
    const counts=r.trackedChanges==null?'Status unknown':(r.trackedChanges+' tracked · '+r.untrackedFiles+' new')
    return '<div class="callout stack"><small>'+esc(data.roots?.[r.rootIndex]?.name)+' / '+esc(r.relativePath||r.name)+'</small><b>'+esc(r.branch||r.head?.slice(0,8)||'No commits')+'</b><span class="'+(r.missing||dirty(r)?'gold':'green')+'">'+(r.missing?'Missing from scan · '+date(r.observedAt):counts+(r.unpushedCommits==null?' · Push unknown':' · '+r.unpushedCommits+' ahead'))+'</span><small>Commit · '+date(r.lastCommitAt)+(r.changedAt?' · Change seen '+date(r.changedAt):'')+'</small></div>'
-  }).join('')+'<input aria-label="Next step for '+esc(title)+'" data-note="'+id+'" maxlength="350" placeholder="Remember a next step on this browser…" value="'+esc(note(id))+'"><div class="row"><small>Draft for</small>'+link('alienware','Alienware')+link('legion-desktop','Legion')+'</div></article>'
+  }).join('')+'<input aria-label="Next step for '+esc(title)+'" data-note="'+id+'" maxlength="350" placeholder="Remember a next step on this browser…" value="'+esc(note(id))+'"><div class="row"><button data-assign="'+esc(seen[0]?.checkoutId)+'" '+(seen.length?'':'disabled')+'>Delegate</button>'+link('alienware','Alienware')+link('legion-desktop','Legion')+'</div></article>'
  }).join('')||'<p>No matching projects.</p>'
 }
 async function load(action){
@@ -49,3 +49,85 @@ $('scan').onclick=()=>load('scan')
 $('watch').onclick=()=>load(data?.end>Date.now()?'stop':'watch')
 load()
 setInterval(()=>load(),4000)
+let pulse,notice
+function toast(text){
+ $('toast').textContent=text;$('toast').hidden=false;clearTimeout(notice);notice=setTimeout(()=>$('toast').hidden=true,5500)
+}
+async function post(body){
+ const r=await fetch('/delegate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const v=await r.json()
+ if(!r.ok)throw Error(v.error)
+ return v
+}
+const latestTime=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})
+function station(title,badge,text,meta,color){
+ return '<div class="row"><b>'+esc(title)+'</b><span class="fill"></span><small class="'+color+'">'+esc(badge)+'</small></div><p>'+esc(text)+'</p><small>'+esc(meta)+'</small>'
+}
+async function fleet(){
+ try{
+  const devices=await (await fetch('/fleet')).json()
+  if(!devices.length)throw Error()
+  $('remotes').innerHTML=devices.map(d=>{
+   const waiting=d.stage==='Ready to fetch'
+   const label=d.name==='alienware'?'Alienware':'Legion'
+   const state=d.status!=='open'?'Closed':waiting?'Needs Desktop start':d.stage
+   const meta=(d.last?'Last report '+d.last.kind+' · '+latestTime(d.last.at)+'   /   ':'')+d.queued+' more queued'
+   return '<a href="http://127.0.0.1:47831/#'+(d.name==='legion'?'legion-desktop':'alienware')+'">'+station(label,state,d.title||'No assignment',meta,waiting||state==='BLOCKED'?'gold':'green')+'</a>'
+  }).join('')
+ }catch{$('remotes').textContent='Desktop coordinator offline'}
+}
+async function activity(){
+ const d=await (await fetch('/pulse')).json()
+ pulse=d
+ const active=d.jobs.find(j=>j.state==='running'),count=d.jobs.filter(j=>j.state==='queued').length
+ $('pause').textContent=d.paused?'Resume queue':'Pause queue'
+ $('local').innerHTML=station('This PC',active?'Running':d.paused?'Paused':count?'Queued':d.jobs.some(j=>j.state==='waiting for game')?'Game priority':'Idle',active?.task||'Qwen · Local review',count+' queued   /   No paid API calls','green')
+ const opened=new Set([...document.querySelectorAll('#activity details[open]')].map(e=>e.id))
+ $('activity').innerHTML=d.jobs.map(j=>{
+  const busy=['queued','running','waiting for game'].includes(j.state)
+  return '<details id="job-'+j.key+'" '+(opened.has('job-'+j.key)?'open':'')+'><summary><span class="'+(j.state==='blocked'?'gold':'green')+'">'+esc(j.state)+'</span> '+esc(j.project)+' · '+esc(j.task.length>62?j.task.slice(0,62)+'…':j.task)+'</summary><small>'+date(j.at)+(j.bytes?' · Diff excerpt':'')+(j.rechecked?' · Recheck queued':'')+(j.tokens?' · '+j.tokens+' tokens':'')+'</small><p>'+esc(j.task)+'</p><p>'+esc(j.answer||'')+'</p>'+(j.newer?'<small class="gold">Newer edits available.</small>':'')+(busy?'<button data-cancel="'+j.key+'">Cancel</button>':'<button data-retry="'+j.key+'">Review again</button>')+'</details>'
+ }).join('')||'<small>No reviews yet. Select Delegate to start.</small>'
+ $('watching').textContent=d.watching+' checkouts · v'+d.seq
+ $('changes').innerHTML=d.events.map(e=>'<div class="change"><time>'+latestTime(e.at)+'</time><b>'+esc(e.project)+'</b><span>'+esc(e.files[0])+(e.count>1?' +'+(e.count-1):'')+'</span></div>').join('')||'<small>Waiting for source edits…</small>'
+}
+function compose(id,task='',diff=false){
+ $('diffOpt').checked=diff;$('follow').checked=true
+ if(!data)return
+ const rows=data.rows.filter(r=>!r.missing)
+ $('project').innerHTML=rows.map(r=>'<option value="'+esc(r.checkoutId)+'">'+esc(r.name)+' · '+esc(r.branch||r.head?.slice(0,7)||'new')+(rows.filter(x=>x.name===r.name).length>1?' · '+esc(r.relativePath):'')+'</option>').join('')
+ $('project').value=id||rows.find(r=>r.name.toLowerCase()==='deebuff')?.checkoutId||rows[0]?.checkoutId
+ $('target').value='local';$('task').value=task;$('problem').textContent='';mode()
+ $('composer').showModal();$('task').focus()
+}
+function mode(){
+ const auto=$('target').value==='local'
+ $('options').hidden=!auto
+ $('submit').textContent=auto?'Start automatic review':'Queue Desktop brief'
+ $('mode').textContent=auto?'Uses your prompt, Git status and recent filenames. No file edits. Pausing holds new reviews.':'Only the project name and prompt travel. Freebuff needs a person to start this assignment on Desktop.'
+}
+$('target').onchange=mode
+$('assign').onclick=()=>compose()
+$('close').onclick=()=>$('composer').close()
+$('wall').onclick=e=>{if(e.target.dataset.assign)compose(e.target.dataset.assign)}
+$('useNote').onclick=()=>{$('task').value=note(key(data.rows.find(r=>r.checkoutId===$('project').value)))}
+$('quick').onclick=()=>{$('target').value='local';mode();$('task').value='Use the supplied Git counts and recent filenames to suggest the next two review steps. Flag unknowns. Do not assume file contents.'}
+$('send').onsubmit=async e=>{
+ e.preventDefault()
+ $('submit').disabled=true
+ try{
+  const result=await post({target:$('target').value,id:$('project').value,task:$('task').value,diff:$('diffOpt').checked,follow:$('follow').checked})
+  $('composer').close();toast(result.state==='queued'?'Review queued locally.':'Queued for the next Desktop request.');fleet()
+ }catch(err){$('problem').textContent=err.message}
+ finally{$('submit').disabled=false}
+}
+$('pause').onclick=()=>post({action:pulse?.paused?'resume':'pause'}).catch(e=>toast(e.message))
+$('activity').onclick=e=>{
+ const {cancel,retry}=e.target.dataset
+ if(cancel)post({action:'cancel',key:cancel}).catch(e=>toast(e.message))
+ if(retry){const j=pulse.jobs.find(j=>j.key===retry);compose(j.id,j.task,j.diff)}
+}
+const live=new EventSource('/live')
+live.onmessage=()=>{$('network').textContent='●  Live';activity().catch(()=>{$('network').textContent='Reconnecting'})}
+live.onerror=()=>{$('network').textContent='Offline · retrying'}
+fleet()
+setInterval(fleet,6000)
