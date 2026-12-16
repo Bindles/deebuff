@@ -1,0 +1,63 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Deebuff · Mission Control</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101318;color:#f0f3f7;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color-scheme:dark}header,nav,.row,.spread{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.spread{justify-content:space-between}header{padding:17px 5%;border-bottom:1px solid #2b3038;background:#14171d}b.logo{font-size:19px;letter-spacing:-.6px}i{display:inline-block;width:17px;height:17px;background:#b8f78a;transform:skew(-24deg);box-shadow:6px 0 #709c56;margin-right:13px}main{width:min(1150px,91%);margin:4vh auto}h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,42px);letter-spacing:-1.5px;font-weight:600}h2{font-weight:600;font-size:23px;letter-spacing:-.5px}h3{font-size:17px}small,.sub,p{color:#acb5c3}small{font-size:13px}button,textarea{font:inherit;color:inherit;background:#242932;border:1px solid #333b47;border-radius:9px;padding:10px 16px;cursor:pointer}button:hover{border-color:#b8f78a}nav button{border-color:transparent;background:transparent;color:#b7c1cd;padding:7px 12px}nav .on{background:#282e37;color:white}.cta{background:#bcf59a;color:#132310;font-weight:600;border:0}.cta:hover{background:#dcffc5}.green{color:#b8f78a}.amber{color:#ffcb86}.caps{font:600 12px/1.5 Consolas,monospace;letter-spacing:1.5px;text-transform:uppercase}.strip{margin:20px 0 30px;background:#171b21;border:1px solid #303540;border-radius:12px;padding:14px 20px;gap:24px}.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:20px;margin:20px 0;align-items:start}article,aside{background:#191d24;border:1px solid #303640;border-radius:16px;overflow:hidden;min-width:0}aside,.pad{padding:24px}.stack{display:grid;gap:18px;min-width:0}.art{height:218px;position:relative;background:#152c3d}.art svg{height:100%;width:100%;display:block}.label{position:absolute;bottom:16px;left:20px;font:12px monospace;background:#111a22df;padding:6px 10px;border-radius:6px}.line{border-top:1px solid #343942;padding-top:14px}.tag{background:#403529;color:#ffce8b;border-radius:25px;padding:5px 11px;font-size:13px}code{color:#d4e1ff;overflow-wrap:anywhere;font-size:14px}textarea{width:100%;cursor:text;resize:vertical}.choice{flex:1;text-align:left;min-width:130px}.choice.on{outline:2px solid #b8f78a}.swatch{display:block;height:56px;border-radius:6px;margin:0 0 9px}.wide{max-width:760px;margin:25px auto}.rail{border-left:2px solid #b8f78a;padding-left:16px}.right{margin-left:auto}.ghost{background:transparent}dialog{border:1px solid #454e5c;border-radius:15px;background:#191e26;max-width:min(490px,90%);padding:26px}dialog::backdrop{background:#060a11cc;backdrop-filter:blur(6px)}#timer{font:15px monospace;color:#bcf59a}#answer{white-space:pre-line}footer{font-size:13px;color:#96a1b3;margin:28px 0}button:focus-visible{outline:3px solid #99ceff}
+.mobile{display:none}@media(max-width:780px){.mobile{display:block;margin-top:7px;color:#ffce8b}header{gap:8px}nav{order:3;width:100%;gap:4px}nav button{font-size:14px}main{margin-top:20px}.grid{grid-template-columns:1fr}.strip{gap:8px 16px;font-size:13px;margin:14px 0}.strip small{width:100%}.art{height:145px}aside,.pad{padding:17px}.stack{gap:13px}h2{font-size:20px}.right{margin:0}.grid>aside{grid-row:1}}
+</style>
+<header><b class="logo"><i></i>Deebuff</b><nav><button data-go="home">Mission Control</button><button data-go="detail">Artex</button><button data-go="focus" id=needs>Needs me</button></nav><small>Fictional workspace</small></header>
+<main><div class=spread><h1 id=title></h1><button id=timer>Try 15s recovery ↗</button></div><div id=view></div><footer>Design study · Project data is fictional. Device status and palette previews are illustrative. Decisions stay in this browser. No files change.</footer></main>
+<dialog id=modal><div class=stack><h2 id=heading></h2><p id=answer></p><div class=row><button id=start class=cta>Start timer</button><button id=closeBtn>Close</button></div></div></dialog>
+<script type=application/json id=data>FIXTURE</script>
+<script>
+const $=id=>document.getElementById(id)
+const d=JSON.parse($('data').textContent),q=d.questions[0],edit=d.contributions.find(c=>!c.pushed),co=d.checkouts.find(c=>c.id===edit.checkoutId),work=d.contributions.find(c=>c.state==='unfinished')
+let page='home',choice=1,decision='',note='',clock=0,tick,offline=true
+try{({choice,decision,note}=JSON.parse(localStorage.getItem('artex-review-v1'))||{choice,decision,note})}catch{}
+const colors=[['#224358','#356078','#78a6b4','#c2dace'],['#1f5969','#328582','#65bca0','#ffe2a7']]
+function map(){
+ const c=colors[choice]
+ const coast='M -50 155 Q 40 165 68 120 T 170 99 Q 212 130 269 90 T 365 84 Q 413 127 462 76 T 543 38 Q 600 54 653 0 L 780 -65 L 780 350 L -50 350 Z'
+ let lines=''
+ for(let i=-14;i<21;i++){
+ const fill=({[-4]:c[0],[-2]:c[1],[-1]:c[2],0:c[3],1:'#55745a',3:'#395c50',6:'#29483f'})[i]||'none'
+ lines+='<path d="'+coast+'" transform="translate('+i*3+' '+i*11+')" fill="'+fill+'" stroke="#d6fff8" stroke-opacity=".18"/>'
+ }
+ return '<div class=art><svg viewBox="0 0 700 220" preserveAspectRatio="xMidYMid slice">'+lines+'<circle cx="335" cy="79" r="15" stroke="#fff" fill="#fff3"/><circle cx="335" cy="79" r="5" fill="white"/></svg><span class=label>ARTEX / COASTLINE · CONCEPT '+(choice?'B':'A')+'</span></div>'
+}
+const where='<div class="rail"><b>'+work.title+'</b><br><code>'+co.device+' · '+co.branch+'</code><br><code>'+co.path+'/'+edit.files[0]+'</code><p>One local edit · Uncommitted</p><p class=mobile>Next · Ask the owner about coastal colors before committing and pushing.</p></div>'
+function render(){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===page))
+ $('title').textContent={home:'Mission Control',detail:'Artex',focus:'Review decision'}[page]
+ $('needs').textContent='Needs me · '+(decision?0:1)
+ const next=decision?'Decision saved locally. The original question remains open.':'Ask the owner to settle the palette choice before committing and pushing the local edit.'
+ const inbox='<aside class=stack><div class=spread><b>Needs me</b><span class=tag>'+(decision?'Reviewed':'Waiting 8 days')+'</span></div><h2>'+q.preview+'</h2><p>Fern · Artex · 7 Dec</p><div class=line>'+next+'</div><button class=cta data-go=focus>'+(decision?'Revisit decision':'Compare palettes')+' →</button></aside>'
+ const machine='<div class="row strip">'+d.checkouts.map((c,i)=>'<span><span class="'+(i===2&&offline?'amber':'green')+'">●</span> '+c.device+(i===2&&offline?' · Offline':'')+'</span>').join('')+'<small class=right>Snapshot · 16 Dec 2026 UTC</small></div>'
+ let html=''
+ if(page==='home')html=machine+'<div class=grid><div class=stack><article>'+map()+'<div class="pad stack"><div class=spread><h2>Artex</h2><small>4 contributions · 2 forks</small></div>'+where+'<button data-go=detail>Explore project →</button></div></article><article class="pad spread"><div><small class=caps>Fixture validation</small><h3>36 checks passed</h3><p>No application preview · Data only</p></div><span class=green>✓ Verified</span></article></div><div class=stack>'+inbox+'<article class="pad stack"><div class=spread><b>bench-pc</b><small>'+(offline?'Last seen 11 Dec':'Simulated online')+'</small></div><p>Palette loader · Last known state</p><button id=toggle>'+(offline?'Simulate reconnect':'Simulate offline')+'</button></article></div></div>'
+ if(page==='detail')html='<p>upstream/artex · 3 checkouts · 2 forks</p><div class=grid><article class="pad stack">'+where+'<h3>Contribution history</h3>'+[...d.contributions].sort((a,b)=>b.observedAt.localeCompare(a.observedAt)).map(c=>'<div class="line stack"><div class=spread><b>'+(c.title||c.summary)+'</b><small class=amber>'+c.state+'</small></div><p>'+c.repository+' / '+c.branch+' · '+c.observedAt.slice(0,10)+'</p></div>').join('')+'</article>'+inbox+'</div>'
+ if(page==='focus')html='<article class=wide>'+map()+'<div class="pad stack"><small>Artex / '+co.branch+' · Fern</small><h2>'+q.preview+'</h2><div class=row>'+colors.map((c,i)=>'<button data-choice="'+i+'" class="choice '+(i===choice?'on':'')+'"><span class=swatch style="background:linear-gradient(100deg,'+c.join(',')+')"></span>'+(i?'B · Coastal stops':'A · Base palette')+'</button>').join('')+'</div><textarea id=note aria-label="Feedback" placeholder="Add feedback for the next pass…" rows=2></textarea><p id=message aria-live=polite>'+(decision||'Keep accepts the selected concept. Request changes saves feedback. Reject archives the choice. Both variants remain available.')+'</p><div class=row><button class=cta data-action=Accepted>Keep</button><button data-action="Changes requested">Request changes</button><button data-action=Rejected>Reject</button><button class="ghost right" data-go=home>Overview</button></div></div></article>'
+ $('view').innerHTML=html
+ if($('note')){$('note').value=note;$('note').oninput=e=>note=e.target.value}
+}
+document.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return
+ const {go,choice:v,action}=b.dataset
+ if(go){page=go;render();scrollTo(0,0)}
+ if(v!==undefined){choice=Number(v);render()}
+ if(b.id==='toggle'){offline=!offline;render()}
+ if(action){
+ if(action==='Changes requested'&&!note.trim())return $('message').textContent='Describe the change first.'
+ decision=action+' · Concept '+(choice?'B':'A')+' · Both versions preserved.'
+ render()
+ try{localStorage.setItem('artex-review-v1',JSON.stringify({choice,decision,note}))}catch{$('message').textContent+=' Memory only.'}
+ }
+}
+$('closeBtn').onclick=()=>$('modal').close()
+$('timer').onclick=()=>{
+ const elapsed=clock?(performance.now()-clock)/1000:0
+ $('heading').textContent=clock?elapsed.toFixed(1)+' s · Check your answers':'Find the unfinished change'
+ $('answer').textContent=clock?work.title+'\n'+co.device+' / '+co.branch+'\n'+co.path+'/'+edit.files[0]+'\n\n'+d.recovery.nextAction.text+'\n\nTarget 15 seconds. This is a self-check.':'Name the change, machine, branch, edited file and next step. Select “Found it” when you know the answer.'
+ clearInterval(tick);clock=0;$('timer').textContent='Try 15s recovery ↗';$('start').textContent=elapsed?'Try again':'Start timer';$('modal').showModal()
+}
+$('start').onclick=()=>{$('modal').close();page='home';render();scrollTo(0,0);clock=performance.now();$('timer').textContent='Found it · 0s';tick=setInterval(()=>$('timer').textContent='Found it · '+Math.floor((performance.now()-clock)/1000)+'s',250)}
+render()
+</script></html>
