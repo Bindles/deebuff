@@ -142,7 +142,8 @@ function run(){
       if(!approving)Object.assign(job,{status:'review',note:arg,sha})
       else{
         check(sha===job.sha,'Changed since submission')
-        check(main('branch','--show-current')==='main'&&!main('status','--porcelain'),'Primary main must be clean')
+        check(main('branch','--show-current')==='main'&&!main('status','--porcelain','--untracked-files=no'),'Primary main must be clean')
+        check(!main('status','--porcelain','--ignored','--untracked-files=all','--',scope),'Untracked work in target directory')
         check(!main('diff','--name-only',base,'HEAD','--',scope),'Target changed. Reconcile separately.')
         main('merge-base','--is-ancestor',base,'HEAD')
         main('fetch','--quiet','--no-tags',dir,sha)
