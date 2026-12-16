@@ -1,0 +1,216 @@
+{
+  "schema": "deebuff.ui-perf/1",
+  "card": "06",
+  "fictional": true,
+  "generatedAt": "2026-12-16T02:42:49.093Z",
+  "command": "node experiments/ui/run.mjs",
+  "node": "v26.13.0",
+  "hardware": {
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700KF",
+    "logicalProcessors": 20,
+    "totalMemoryBytes": 34164097024,
+    "totalMemoryGiB": 31.82,
+    "platform": "win32",
+    "release": "10.0.26300",
+    "architecture": "x64",
+    "osVersion": "Windows 11 Home"
+  },
+  "edge": {
+    "product": "Edg/159.0.4402.55",
+    "revision": "@981554cd2b984e60274c04ab7a6cbaaa34d644c7",
+    "jsVersion": "15.9.17.4",
+    "executable": "msedge.exe"
+  },
+  "workload": {
+    "thumbnails": 18,
+    "thumbnailsLoaded": 18,
+    "imageErrors": 0,
+    "burstEvents": 60,
+    "burstIntervalMs": 33,
+    "clicks": 30,
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    }
+  },
+  "web": {
+    "status": "measured",
+    "metrics": {
+      "coldStartMs": 799.34,
+      "launchToAppReadyMs": 533.24,
+      "fcpEntry": "first-contentful-paint",
+      "fcpMs": 336,
+      "domContentLoadedMs": 12.1,
+      "loadMs": 32.4,
+      "clickToPaintMs": {
+        "n": 30,
+        "min": 7.1,
+        "p50": 8.4,
+        "p95": 13.8,
+        "max": 13.8,
+        "mean": 9.687,
+        "samplesMs": [
+          9.5,
+          13.7,
+          7.8,
+          8,
+          13,
+          7.8,
+          7.6,
+          8,
+          7.3,
+          7.1,
+          7.8,
+          13.8,
+          9.4,
+          8,
+          13.7,
+          8.9,
+          7.8,
+          13.6,
+          9,
+          13.7,
+          9.4,
+          7.1,
+          11.2,
+          8.4,
+          13.8,
+          8.1,
+          7.7,
+          7.2,
+          13.6,
+          8.6
+        ],
+        "method": "CDP trusted mouse clicks on 24 thumbnail tiles and 6 filter buttons; click event start to the second requestAnimationFrame callback after the DOM update"
+      },
+      "idleCpu": {
+        "windowMs": 3003.6,
+        "cpuSeconds": 0.01,
+        "percentOfOneCore": 0.335,
+        "processCount": 15,
+        "method": "CDP SystemInfo.getProcessInfo cpuTime delta summed over all Edge processes after settle; percent of one logical CPU"
+      },
+      "memory": {
+        "jsHeapUsedBytes": 1057180,
+        "jsHeapTotalBytes": 2097152,
+        "browserWorkingSetBytes": 836055040,
+        "processCount": 15,
+        "workingSetError": null,
+        "method": "CDP Performance.getMetrics JSHeapUsedSize/JSHeapTotalSize after idle; Edge working set summed from Win32_Process WorkingSetSize for processes tagged with the temporary profile"
+      },
+      "burst": {
+        "eventsDelivered": 60,
+        "durationMs": 2369,
+        "frames": 340,
+        "expectedFrameMs": 6.9,
+        "thresholdFactor": 1.5,
+        "droppedFrames": 1,
+        "droppedPercent": 0.294,
+        "medianFrameMs": 6.9,
+        "p95FrameMs": 7,
+        "maxFrameMs": 14.2,
+        "fpsMean": 143.557,
+        "method": "requestAnimationFrame interval sampling during the 60-event burst (33 ms interval); a frame is dropped when its interval exceeds 1.5x the median interval of the same window"
+      }
+    },
+    "missing": []
+  },
+  "gpui": {
+    "status": "unavailable",
+    "reason": "Offline dependency resolution for a new gpui 0.3.0 crate failed with network disabled (error: failed to download `fontconfig-parser v0.5.9`). Cargo stopped before compiling anything, so no GPUI binary was built or run and full compile was not attempted in the one-session time box.",
+    "metrics": {
+      "coldStartMs": null,
+      "clickToPaintMs": null,
+      "idleCpu": null,
+      "memory": null,
+      "droppedFrames": null
+    },
+    "cache": {
+      "cache": [
+        "gpui-0.2.2",
+        "gpui-0.3.0",
+        "gpui-macros-0.2.2",
+        "gpui-macros-0.3.0",
+        "gpui_collections-0.2.2",
+        "gpui_derive_refineable-0.2.2",
+        "gpui_derive_refineable-0.3.0",
+        "gpui_http_client-0.2.2",
+        "gpui_http_client-0.3.0",
+        "gpui_perf-0.2.2",
+        "gpui_platform-0.3.0",
+        "gpui_platform_windows-0.3.0",
+        "gpui_refineable-0.2.2",
+        "gpui_refineable-0.3.0",
+        "gpui_renderer_d3d11-0.3.0",
+        "gpui_scheduler-0.3.0",
+        "gpui_semantic_version-0.2.2",
+        "gpui_shared_string-0.3.0",
+        "gpui_sum_tree-0.2.2",
+        "gpui_sum_tree-0.3.0",
+        "gpui_util-0.2.2",
+        "gpui_util-0.3.0",
+        "gpui_util_macros-0.2.2"
+      ],
+      "src": [
+        "gpui-0.2.2",
+        "gpui-0.3.0",
+        "gpui-macros-0.2.2",
+        "gpui-macros-0.3.0",
+        "gpui_collections-0.2.2",
+        "gpui_derive_refineable-0.2.2",
+        "gpui_derive_refineable-0.3.0",
+        "gpui_http_client-0.2.2",
+        "gpui_http_client-0.3.0",
+        "gpui_perf-0.2.2",
+        "gpui_platform-0.3.0",
+        "gpui_platform_windows-0.3.0",
+        "gpui_refineable-0.2.2",
+        "gpui_refineable-0.3.0",
+        "gpui_renderer_d3d11-0.3.0",
+        "gpui_scheduler-0.3.0",
+        "gpui_semantic_version-0.2.2",
+        "gpui_shared_string-0.3.0",
+        "gpui_sum_tree-0.2.2",
+        "gpui_sum_tree-0.3.0",
+        "gpui_util-0.2.2",
+        "gpui_util-0.3.0",
+        "gpui_util_macros-0.2.2"
+      ]
+    },
+    "dependencyResolution": {
+      "resolvable": false,
+      "exitCode": 101
+    },
+    "probes": [
+      {
+        "command": "rustc --version",
+        "exitCode": 0,
+        "ok": true,
+        "stdout": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "stderr": null,
+        "error": null
+      },
+      {
+        "command": "cargo --version",
+        "exitCode": 0,
+        "ok": true,
+        "stdout": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+        "stderr": null,
+        "error": null
+      },
+      {
+        "command": "cargo metadata --offline --format-version 1",
+        "exitCode": 101,
+        "ok": false,
+        "stdout": "",
+        "stderr": "error: failed to download `fontconfig-parser v0.5.9` | Caused by: | attempting to make an HTTP request, but --offline was specified",
+        "error": null
+      }
+    ],
+    "spec": "experiments/ui/gpui-spec/README.md"
+  },
+  "recommendation": {
+    "choice": "lightweight web view",
+    "reason": "It is the only option with measured values. The GPUI slice was not built or run, so every GPUI metric is missing; under the card rule to choose the simpler option when unmeasured, the lightweight web view wins provisionally. Revisit GPUI only when a runnable slice and its toolchain are available."
+  }
+}

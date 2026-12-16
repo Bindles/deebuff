@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deebuff · lightweight web view benchmark (fictional)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101318;color:#f0f3f7;font:14px/1.45 "Segoe UI",system-ui,sans-serif;color-scheme:dark}
+header{display:flex;align-items:center;gap:10px;padding:12px 24px;border-bottom:1px solid #2b3038;background:#14171d}
+header b{font-size:16px;letter-spacing:-.4px}
+header small{margin-left:auto;color:#acb5c3;font-size:12.5px}
+main{max-width:1360px;margin:0 auto;padding:14px 24px 24px}
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.filters{display:flex;gap:6px}
+button{font:inherit;color:inherit;background:#242932;border:1px solid #333b47;border-radius:8px;padding:7px 13px;cursor:pointer}
+button:hover{border-color:#b8f78a}
+.filter[aria-pressed="true"]{background:#b8f78a;color:#132310;border-color:#b8f78a;font-weight:600}
+#filter-count{color:#acb5c3;font-size:13px}
+#pulse{width:10px;height:10px;border-radius:50%;background:#3b4350;display:inline-block;transition:background .15s,box-shadow .15s}
+#pulse.on{background:#b8f78a;box-shadow:0 0 0 4px #b8f78a33}
+#burst-counter{margin-left:auto;color:#acb5c3;font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.tile{display:block;width:100%;padding:6px;text-align:left;border-radius:10px;background:#191d24;border:1px solid #303640;overflow:hidden}
+.tile img{display:block;width:100%;height:auto;aspect-ratio:160/100;border-radius:6px;background:#1b2230}
+.tile .tile-title{display:block;margin-top:5px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile small{display:block;color:#acb5c3;font-size:11px}
+.tile.selected{border-color:#b8f78a;box-shadow:0 0 0 1px #b8f78a inset}
+.tile.dim{opacity:.32}
+aside{background:#191d24;border:1px solid #303640;border-radius:12px;padding:14px;min-width:0}
+aside h2{font-size:12px;margin:14px 0 6px;color:#acb5c3;text-transform:uppercase;letter-spacing:1px}
+#detail h2{font-size:17px;margin:4px 0 6px;color:#f0f3f7;letter-spacing:0;text-transform:none}
+#detail small,#detail p{color:#acb5c3;font-size:12.5px;margin:2px 0}
+#feed{margin:0;padding-left:18px;color:#c6ced9;font-size:12px}
+#feed li{margin:2px 0}
+footer{color:#96a1b3;font-size:12px;margin-top:14px}
+</style>
+</head>
+<body>
+<header><b>Deebuff · UI study</b><span style="color:#96a1b3;font-size:12px">Lightweight web view · fictional data · no network</span><small id="filter-count">18 of 18 shown</small></header>
+<main>
+ <div class="bar">
+  <div class="filters" role="group" aria-label="Filter thumbnails">
+   <button type="button" class="filter" id="filter-all" data-filter="all" aria-pressed="true">All</button>
+   <button type="button" class="filter" id="filter-changes" data-filter="changes" aria-pressed="false">Changes</button>
+   <button type="button" class="filter" id="filter-checks" data-filter="checks" aria-pressed="false">Checks</button>
+  </div>
+  <span id="pulse" aria-hidden="true"></span>
+  <span id="burst-counter">0 events</span>
+ </div>
+ <div class="layout">
+  <section>
+   <div id="grid" class="grid" aria-label="18 cached thumbnails"></div>
+   <footer>18 cached fictional thumbnails · activity burst and click timings are measured by experiments/ui/run.mjs.</footer>
+  </section>
+  <aside>
+   <div id="detail"><small>Fictional tile</small><h2>Select a tile</h2><p>Click a thumbnail or filter to update this panel.</p></div>
+   <h2>Activity burst</h2>
+   <ol id="feed" aria-live="off"></ol>
+  </aside>
+ </div>
+</main>
+<script id="bootstrap" type="application/json">__BOOTSTRAP__</script>
+<script>
+(() => {
+'use strict'
+const BOOT = JSON.parse(document.getElementById('bootstrap').textContent)
+const $ = id => document.getElementById(id)
+const grid = $('grid'), feed = $('feed'), detail = $('detail')
+const tiles = BOOT.thumbnails
+const state = { selected: null, filter: 'all' }
+window.__latencies = []
+window.__frameIntervals = []
+window.__ready = null
+window.__burstDone = false
+window.__burstCount = 0
+let burstTimer = null, rafId = 0
+
+function selectTile(id) {
+  const t = tiles.find(x => x.id === id)
+  if (!t) return
+  state.selected = id
+  for (const el of grid.children) el.classList.toggle('selected', el.dataset.id === id)
+  detail.innerHTML = '<small>Fictional tile · ' + t.id + '</small><h2>' + t.title + '</h2><p>Kind: ' + t.kind + '. Cached preview selected.</p><p>Detail panel content replaced for the click-to-paint sample. Fictional data only.</p>'
+}
+function applyFilter(filter) {
+  state.filter = filter
+  let visible = 0
+  for (const el of grid.children) {
+    const match = filter === 'all' || el.dataset.kind === filter
+    el.classList.toggle('dim', !match)
+    if (match) visible++
+  }
+  for (const f of ['all', 'changes', 'checks']) $('filter-' + f).setAttribute('aria-pressed', String(filter === f))
+  $('filter-count').textContent = visible + ' of ' + tiles.length + ' shown'
+}
+function measure(target, fn) {
+  const t0 = performance.now()
+  fn()
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    window.__latencies.push({ target, dt: performance.now() - t0, at: performance.now() })
+  }))
+}
+for (const t of tiles) {
+  const b = document.createElement('button')
+  b.type = 'button'; b.className = 'tile'; b.id = 'tile-' + t.id
+  b.dataset.id = t.id; b.dataset.kind = t.kind
+  b.setAttribute('aria-label', t.title + ' (' + t.kind + ')')
+  const img = document.createElement('img')
+  img.src = t.url; img.alt = ''; img.width = 160; img.height = 100; img.decoding = 'sync'
+  const title = document.createElement('span'); title.className = 'tile-title'; title.textContent = t.title
+  const kind = document.createElement('small'); kind.textContent = t.kind
+  b.append(img, title, kind)
+  grid.append(b)
+}
+grid.addEventListener('click', e => {
+  const b = e.target.closest('button.tile')
+  if (b) measure('tile:' + b.dataset.id, () => selectTile(b.dataset.id))
+})
+for (const f of ['all', 'changes', 'checks']) $('filter-' + f).addEventListener('click', () => measure('filter:' + f, () => applyFilter(f)))
+
+window.__imageErrors = 0
+window.addEventListener('error', e => { if (e.target && e.target.tagName === 'IMG') window.__imageErrors++ }, true)
+const images = [...grid.querySelectorAll('img')]
+Promise.all(images.map(img => img.decode ? img.decode().catch(() => {}) : new Promise(r => { if (img.complete) r(); else { img.onload = r; img.onerror = r } })))
+  .then(() => requestAnimationFrame(() => {
+    window.__ready = { thumbnails: tiles.length, images: images.length, imageErrors: window.__imageErrors, at: performance.now() }
+  }))
+
+window.__startBurst = () => {
+  if (window.__burstActive) return false
+  window.__burstActive = true; window.__burstDone = false
+  window.__frameIntervals = []; window.__burstCount = 0; window.__burstStartAt = performance.now()
+  let last = performance.now()
+  const sample = now => {
+    if (!window.__burstActive) return
+    window.__frameIntervals.push(now - last); last = now
+    rafId = requestAnimationFrame(sample)
+  }
+  rafId = requestAnimationFrame(sample)
+  const events = BOOT.events
+  let i = 0
+  burstTimer = setInterval(() => {
+    const ev = events[i++]
+    if (!ev) {
+      clearInterval(burstTimer); burstTimer = null
+      setTimeout(() => {
+        window.__burstActive = false
+        cancelAnimationFrame(rafId)
+        window.__burstEndAt = performance.now()
+        window.__burstDone = true
+      }, BOOT.settleMs)
+      return
+    }
+    window.__burstCount = i
+    $('burst-counter').textContent = i + ' events'
+    const li = document.createElement('li'); li.textContent = ev.label
+    feed.prepend(li)
+    while (feed.children.length > 12) feed.lastElementChild.remove()
+    const pulse = $('pulse'); pulse.classList.remove('on'); void pulse.offsetWidth; pulse.classList.add('on')
+  }, BOOT.burstIntervalMs)
+  return true
+}
+})()
+</script>
+</body>
+</html>
