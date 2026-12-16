@@ -50,7 +50,7 @@ export function builds(root,api=request){
   if(list.filter(j=>j.state==='waiting').length>=20)throw Error('Build queue full')
   if(!symbol)symbol='feature'+randomUUID().replaceAll('-','').slice(0,6)
   if(!/^[A-Za-z][a-zA-Z0-9]{1,39}$/.test(symbol))throw Error('Use a short function name with letters and numbers')
-  const j={key:randomUUID(),state:'waiting',task,proof,symbol}
+  const j={key:randomUUID(),at:Date.now(),state:'waiting',task,proof,symbol}
   list.push(j);save();setImmediate(tick)
   return j
  }

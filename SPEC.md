@@ -55,3 +55,11 @@ Cross-PC integration was exercised with DB-23, DB-24, DB-25 and DB-27. DB-26 was
 - Prefer Alienware for compatible Linux builds and shared caches. Preserve Windows-only workloads on Windows. Measure disk and memory before recommending relocation. Give games and personal use priority. Never remove tools or copies automatically.
 - Add private phone access, one-tap pause and bounded approvals before remote writes. Test disconnects, expired permissions, stale requests and duplicate receipts.
 - Add live previews, reversible alternatives, annotations and Codefield-style playback of observable edits, tests and results. Correlate parent tasks and subagents. Display missing telemetry explicitly. Never synthesize private agent reasoning.
+
+## Activity and chat visibility
+
+Start with the simplest surface that answers the question. The Control Room groups events by task and shows the latest decision, machine, recorded evidence and local card link. Mark seen only changes this browser's time marker for the current filter scope. It never approves code or clears a blocker. Newness uses the recorded event time. The screen refreshes every few seconds while open, without model requests. Desktop reports and local reviews use their separate retained histories.
+
+Use /deebuff-status in Freebuff Desktop when the coordinator checkout is open and its project skill is recognized. The skill asks for a single local summary on demand. The built-in terminal or a terminal alongside CLI can run node app/status.mjs --follow from the same checkout. This follows the Deebuff coordinator alone. Neither path edits conversation storage or launches a Freebuff session. A different local project such as comm requires its own authorized integration and project mapping.
+
+Future option for native action receipts. Verify a documented client extension or an applicable open-source client license and extension point first. Prefer passive annotations attached to a project and task ID, with deduplication, explicit user opt-in and no inference call. Do not inject prompts, edit history files or depend on undocumented private APIs. Implement only if the activity view and on-demand status leave a concrete gap.

@@ -5,7 +5,11 @@
 <main class="wrap">
 <div class="headline row"><h1>Control room</h1><span class="fill"></span><button id="pause">Pause reviews</button><button id="assign">Delegate review</button><button class="primary" id="build">＋ Build a feature</button></div>
 <div class="stations"><article id="local"></article><div id="remotes"></div></div>
-<section id="history" aria-label="Build history"></section>
+<section class="journal" aria-label="Activity">
+<div class="row"><h2>Activity</h2><small id="fresh" role="status"></small><span class="fill"></span><button id="catchup">Mark seen</button><button id="brief">Copy update</button></div>
+<div class="row scopes"><div id="views"></div><span class="fill"></span><select id="scope" aria-label="Project filter"><option value="">All projects</option></select></div>
+<div id="stream"></div><button id="moreRows">Show earlier activity</button>
+</section>
 <section id="backlog" hidden></section>
 <dialog id="buildBox"><form class="stack" id="buildForm"><div class="row"><h2>Build for Deebuff</h2><span class="fill"></span><button type="button" id="dismiss">Close</button></div>
 <small>Describe a small JavaScript function. Qwen generates it locally. A free PC checks and commits it in a private folder. You review the diff before integration.</small>
@@ -13,8 +17,8 @@
 <label>Give it a test case<textarea id="proof" required maxlength="1200" rows="3" placeholder="0 returns All clear, 1 returns One waiting, 2 returns 2 waiting."></textarea></label>
 <details><summary>Function name · optional</summary><input id="symbol" placeholder="waitingLabel" pattern="[A-Za-z][a-zA-Z0-9]{1,39}"></details>
 <p role="alert" id="buildError"></p><button class="primary" id="queueBuild">Send to next available writer</button></form></dialog>
-<section class="signals"><div><div class="row"><h3>Local reviews</h3><span class="fill"></span><small>Automatic · Read only</small></div><div id="activity"></div></div>
-<div><div class="row"><h3>Live changes</h3><span class="fill"></span><small id="watching"></small></div><div id="changes"></div></div></section>
+<details id="tools"><summary>Local reviews &amp; live file changes</summary><section class="signals"><div><div class="row"><h3>Local reviews</h3><span class="fill"></span><small>Automatic · Read only</small></div><div id="activity"></div></div>
+<div><div class="row"><h3>Live changes</h3><span class="fill"></span><small id="watching"></small></div><div id="changes"></div></div></section></details>
 <div class="row headline"><h2>My projects</h2><span class="fill"></span><input type="search" id="search" placeholder="Find project, branch or note" aria-label="Search projects"><button id="scan">Refresh</button><button id="watch"></button></div>
 <p id="summary" role="status">Reading local snapshot…</p><small id="coverage"></small>
 <nav id="tabs"></nav><section id="wall"></section></main>
@@ -24,4 +28,4 @@
 <label>What do you need?<textarea rows="5" id="task" maxlength="5000" required placeholder="Describe the decision or review you need…"></textarea></label>
 <div class="row"><button type="button" id="useNote">Use next step</button><button type="button" id="quick">Review Git status</button></div>
 <div id="options"><label><input type="checkbox" id="diffOpt"> Include a local source diff excerpt</label><br><label><input type="checkbox" id="follow" checked> Recheck once if files change during review</label></div><small id="mode"></small><p id="problem" role="alert"></p><button class="primary" id="submit"></button></form></dialog>
-<div hidden id="toast" role="status"></div><script src="/projects.js"></script></body></html>
+<div hidden id="toast" role="status"></div><script src="/projects.js"></script><script type="module" src="/feed.js"></script></body></html>

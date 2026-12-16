@@ -76,19 +76,13 @@ async function fleet(){
     const merged=d.delivery==='done'
     const phase=merged?(w.online?'Ready for work':'Offline'):ready?'Review code':!w.armed?'Stopped':d.status!=='open'?'Window closed':w.state==='blocked'?'Blocked':!w.online?(w.seen?'Disconnected':'Start once'):{queued:'Queued',writing:'Writing code',generating:'Generating',review:'Idle'}[w.state]||w.state
     const meta=w.error||(ready?'Open diff to verify':!w.armed?'Session ended':w.online?'Last contact · '+w.age:'In Desktop, type '+(d.name==='legion'?'Deebuff':'/deebuff'))
-    return '<article class="worker"><a href="http://127.0.0.1:47831/#DB-'+esc(w.card)+'">'+station(label,phase,(merged?'✓ ':'')+w.title,'DB-'+w.card+'  ·  '+meta,w.online||ready?'green':'gold')+'</a><div class="row"><div class="meter '+(w.online?'connected':'')+'"><span></span><span></span><span></span></div><span class="fill"></span>'+(w.armed?'<button data-stop="'+d.name+'">Stop writer</button>':'')+'</div></article>'
+    return '<article class="worker"><a href="http://127.0.0.1:47831/#DB-'+esc(w.card)+'">'+station(label,phase,(merged?'✓ ':'')+w.title.replace(/^Implement (\w+)\([^)]*\).*/,(_,name)=>name.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase())),'DB-'+w.card+'  ·  '+meta,w.online||ready?'green':'gold')+'</a><div class="row"><div class="meter '+(w.online?'connected':'')+'"><span></span><span></span><span></span></div><span class="fill"></span>'+(w.armed?'<button data-stop="'+d.name+'">Stop writer</button>':'')+'</div></article>'
    }
    const state=d.status!=='open'?'Closed':waiting?'Needs Desktop start':d.stage
    const meta=(d.last?'Last report '+d.last.kind+' · '+latestTime(d.last.at)+'   /   ':'')+d.queued+' more queued'
    return '<a href="http://127.0.0.1:47831/#'+(d.name==='legion'?'legion-desktop':'alienware')+'">'+station(label,state,d.title||'No assignment',meta,waiting||state==='BLOCKED'?'gold':'green')+'</a>'
   }).join('')
   const jobs=await (await fetch('/builds')).json()
-  const history=await fetch('/history')
-  if(history.ok){
-   const {summary:s,cards}=await history.json()
-   const expanded=$('history').querySelector('details')?.open
-   $('history').innerHTML='<details '+(expanded?'open':'')+'><summary><b>Deebuff builds</b><span class="green">'+s.done+' integrated</span><span>'+s.active+' in flight</span><span>'+s.waiting+' queued</span><span class="'+(s.needsMe?'gold':'')+'">'+s.needsMe+' need review</span></summary>'+cards.map(c=>'<a class="receipt" href="http://127.0.0.1:47831/#DB-'+esc(c.id)+'"><small>DB-'+esc(c.id)+' · '+esc(c.peer)+'</small><b>'+esc(c.title)+'</b><span class="'+(c.state==='done'?'green':'gold')+'">'+esc(c.sha||c.state)+' ↗</span></a>').join('')+'</details>'
-  }
   $('backlog').hidden=!jobs.length
   $('backlog').innerHTML=jobs.map(j=>'<div class="row"><small class="gold">'+(j.state==='waiting'?'Waiting for a free writer':j.state==='blocked'?'Check board · DB-'+esc(j.id):'Assigning')+'</small><b>'+esc(j.task.slice(0,76))+'</b><span class="fill"></span>'+(j.state==='waiting'?'<button data-remove="'+j.key+'">Remove</button>':'')+'</div>').join('')
  }catch{$('remotes').textContent='Desktop coordinator offline'}

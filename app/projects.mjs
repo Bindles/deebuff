@@ -1,3 +1,4 @@
+import {updates,summary} from './updates.mjs'
 import {attentionRank} from './modules/alienware-23/index.mjs'
 import {contactAge} from './modules/legion-24/index.mjs'
 import {workSummary} from './modules/alienware-25/index.mjs'
@@ -48,7 +49,7 @@ export function serve(){
   finally{busy=false}
  }
  const server=http.createServer(async(req,res)=>{
-  const send=(code,type,data)=>{res.writeHead(code,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff'});res.end(data)}
+  const send=(code,type,data)=>{if(res.headersSent||res.destroyed)return;res.writeHead(code,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff'});res.end(data)}
   if(req.headers.host!==host||req.headers.origin&&req.headers.origin!=='http://'+host)return send(403,'text/plain','Local only')
   if(req.method==='POST'&&req.url==='/delegate'&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'){
    try{
@@ -78,10 +79,15 @@ export function serve(){
     const q=new URL(req.url,'http://'+host).searchParams
     return send(200,'application/json',JSON.stringify(agent.delta(Number(q.get('since'))||0,q.get('id'))))
    }
-   if(req.url==='/fleet'||req.url==='/history'){
+   if(['/fleet','/history','/updates','/status'].includes(req.url)){
     try{
      const r=await fetch('http://127.0.0.1:47831/state',{redirect:'error',signal:AbortSignal.timeout(2000)})
      const {devices,reports,items}=await r.json()
+     if(req.url==='/updates'||req.url==='/status'){
+      const rows=updates({devices,reports,items},agent.state().jobs,buildsQueue.view())
+      if(req.url==='/status')return send(200,'text/plain',summary(rows))
+      return send(200,'application/json',JSON.stringify(rows))
+     }
      if(req.url==='/history'){
       const cards=items.filter(i=>i.owner?.startsWith('writer-')).map(i=>({
        id:i.id,peer:i.owner.slice(7),state:i.status==='active'?'running':i.status,title:shortTitle(i.title),
@@ -94,7 +100,7 @@ export function serve(){
     }catch{return send(503,'application/json','[]')}
    }
    if(req.url==='/data')return send(200,'application/json',JSON.stringify({...db,busy,issue}))
-   const asset=new Map([['/',['projects.html','text/html']],['/projects.js',['projects.js','text/javascript']],['/style.css',['style.css','text/css']]]).get(req.url)
+   const asset=new Map([['/',['projects.html','text/html']],['/projects.js',['projects.js','text/javascript']],['/feed.js',['feed.js','text/javascript']],['/style.css',['style.css','text/css']]]).get(req.url)
    if(asset)return send(200,asset[1],fs.readFileSync(path.join(root,'app',asset[0])))
   }
   send(404,'text/plain','Unavailable')
