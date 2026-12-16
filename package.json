@@ -1,0 +1,1 @@
+{"name":"deebuff-handoff","private":true,"type":"module","scripts":{"test":"node dispatch.test.mjs && node bridge.test.mjs"},"dependencies":{"@modelcontextprotocol/sdk":"1.32.2","zod":"^4.0.0"}}

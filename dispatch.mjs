@@ -24,6 +24,10 @@ const overlap=(a,b)=>[a,b].some((s,i)=>[b,a][i].toLowerCase().startsWith(s.toLow
 function run(){
   const db=fs.existsSync(record)?JSON.parse(fs.readFileSync(record)):{jobs:{},events:[]}
   const jobs=db.jobs, c=find(id), job=jobs[id]
+  if(process.env.DEEBUFF_ASSIGNMENT){
+    check(job && path.basename(job.dir)===process.env.DEEBUFF_ASSIGNMENT && job.owner.startsWith('freebuff-'),'Assignment expired')
+    check(['brief','report','block','submit'].includes(cmd),'Worker command denied')
+  }
   const missing=c=>deps(c).filter(k=>jobs[k]?.status!=='done')
   const status=c=>jobs[c[0]]?.status??(missing(c).length?'waiting':'ready')
   const seen=new Set()
@@ -58,7 +62,7 @@ function run(){
   }
   check(c,'Pass a two-digit card ID')
   if(cmd==='brief'){
-    console.log('DB-'+id,c[3],job?.dir||'Unassigned',c[7],c[5],c[6],...deps(c).map(k=>k+' '+(jobs[k]?.note||'pending')),'Read AGENTS.md. Return evidence and one scoped commit.',job?.note||'')
+    console.log('DB-'+id,status(c),c[3],job?.dir||'Unassigned',c[7],c[5],c[6],...deps(c).map(k=>k+' '+(jobs[k]?.note||'pending')),'Read AGENTS.md. Return evidence and one scoped commit.',job?.note||'',job?.reply||'')
     return
   }
   if(cmd==='helper'){
@@ -77,17 +81,29 @@ function run(){
     check(!running.some(j=>overlap(j.scope,c[7])||j.owner===arg),'Scope or worker already occupied')
     const base=main('rev-parse','HEAD')
     check(!main('status','--porcelain','--untracked-files=no'),'Commit coordinator changes first')
-    const dir=path.join(storage,'jobs',id+'-'+randomUUID().slice(0,8))
+    const bridge=arg.startsWith('freebuff-')
+    const dir=path.join(bridge?file('workers'):storage+'/jobs',id+'-'+randomUUID().slice(0,8))
     main('clone','--quiet','--no-hardlinks','--single-branch',root,dir)
     git(dir,'remote','remove','origin')
     git(dir,'switch','-q','-c','codex/db-'+id)
+    if(bridge){
+      const config={mcpServers:{['deebuff_'+id]:{command:process.execPath,args:[file('bridge.mjs'),id,path.basename(dir)]}}}
+      fs.mkdirSync(path.join(dir,'.agents'),{recursive:true})
+      fs.appendFileSync(path.join(dir,'.git/info/exclude'),'\n/.agents/mcp.json\n')
+      fs.writeFileSync(path.join(dir,'.agents/mcp.json'),JSON.stringify(config,null,2),{flag:'wx'})
+    }
     jobs[id]={dir,owner:arg,scope:c[7],base,status:'active'}
     console.log(dir)
   }else{
     check(db.helper?.id!==id,'Return helper first')
     check(job&&busy(job),'No open claim')
     const {dir,scope,base}=job
-    if(cmd==='block'||cmd==='release'||cmd==='revise'){
+    if(cmd==='report'||cmd==='reply'){
+      check(arg?.trim()&&arg.length<=1200,'Supply a short message')
+      check(cmd==='reply'||job.status==='active','Assignment is not active')
+      job[cmd==='reply'?'reply':'note']=arg
+    }else if(cmd==='block'||cmd==='release'||cmd==='revise'){
+      if(cmd==='block')check(job.status==='active','Assignment is not active')
       check(arg,'Explain the decision')
       check(cmd!=='revise'||job.status!=='active','Already active')
       if(cmd==='release') delete jobs[id]

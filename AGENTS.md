@@ -11,3 +11,6 @@ Read only your assigned brief, its inputs, and relevant files. Work privately. D
 
 ## Coordinator
 Use delivery.md and dispatch.mjs from the primary checkout. The human never manages branches. Reserve capacity before handing off work. Review actual changes and independently verify acceptance before integration. Never count a simulated result as a device test. Rebuild progress.html after changes. Never auto-retry a rejected integration.
+
+## Freebuff handoff
+A human starts and supervises an official Freebuff session. In an assigned checkout, use deebuff_brief to verify the active card and exact path. Use deebuff_report for short updates, deebuff_block when stuck and deebuff_submit with test evidence after the one scoped commit. Stop after submission. Never claim a second task or self-approve. MCP is a mailbox. Do not poll or simulate user input.
