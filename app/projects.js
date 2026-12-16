@@ -152,7 +152,7 @@ live.onerror=()=>{$('network').textContent='Offline · retrying'}
 fleet()
 live.addEventListener('inventory',()=>load())
 live.addEventListener('devices',fleet)
-live.addEventListener('board',()=>{fleet();window.dispatchEvent(new Event('refresh-feed'))})
+live.addEventListener('board',()=>{fleet();window.dispatchEvent(new Event('refresh-feed'));if($('inboxBox').open&&!inboxBusy)inboxLoad()})
 setInterval(fleet,60000)
 $('build').onclick=()=>{$('buildError').textContent='';$('buildBox').showModal()}
 $('dismiss').onclick=()=>$('buildBox').close()
@@ -170,5 +170,61 @@ $('backlog').onclick=async e=>{
 }
 $('remotes').onclick=async e=>{
  if(e.target.dataset.stop&&confirm('Stop this writer? Starting again requires Desktop on that PC.'))try{await post({action:'stopBuild',peer:e.target.dataset.stop});fleet()}catch(err){toast(err.message)}
+}
+let inboxBusy=false
+async function inboxRequest(body){
+ const r=await fetch('/inbox',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined)
+ const text=await r.text()
+ let data
+ try{data=JSON.parse(text)}catch{throw Error(text.trim().slice(0,160)||'Inbox unavailable')}
+ if(!r.ok)throw Error(data.error||'Inbox unavailable')
+ return data
+}
+function inboxMode(){
+ $('inboxNameRow').hidden=$('inboxProject').value!=='__new'
+}
+function inboxShow(projects){
+ const ids=new Set(projects.map(p=>p.id)),current=$('inboxProject').value
+ $('inboxList').innerHTML=projects.length?projects.map(p=>'<div class="callout stack"><b>'+esc(p.name)+'</b>'+p.jobs.map(j=>{
+  const state=j.state==='delivered'?'<span class="green">Delivered · '+esc(String(j.sha||'').slice(0,7))+'</span>':j.state==='blocked'?'<span class="gold">Blocked · '+esc(j.issue||'')+'</span>':'<span>Queued</span>'
+  return '<div>'+state+'<p>'+esc(j.text)+'</p></div>'
+ }).join('')+'</div>').join(''):'<small>No projects in the inbox yet.</small>'
+ $('inboxProject').innerHTML='<option value="__new">＋ New project…</option>'+projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')
+ $('inboxProject').value=ids.has(current)?current:'__new'
+ inboxMode()
+}
+async function inboxLoad(){
+ try{
+  const data=await inboxRequest()
+  inboxErrorClear()
+  inboxShow(data.projects||[])
+ }catch(err){$('inboxList').innerHTML='';$('inboxError').textContent=err.message}
+}
+function inboxErrorClear(){$('inboxError').textContent=''}
+$('inboxOpen').onclick=()=>{inboxErrorClear();$('inboxBox').showModal();inboxLoad()}
+$('inboxClose').onclick=()=>$('inboxBox').close()
+$('inboxProject').onchange=inboxMode
+$('inboxForm').onsubmit=async e=>{
+ e.preventDefault()
+ if(inboxBusy)return
+ const id=$('inboxProject').value,text=$('inboxText').value,name=$('inboxName').value
+ inboxBusy=true;$('inboxSend').disabled=true;inboxErrorClear()
+ try{
+  const result=await inboxRequest(id==='__new'?{action:'project',name,text}:{action:'task',id,text})
+  $('inboxText').value='';$('inboxName').value=''
+  toast('Task '+result.state+' for the project inbox.')
+  await inboxLoad()
+ }catch(err){$('inboxError').textContent=err.message}
+ finally{inboxBusy=false;$('inboxSend').disabled=false}
+}
+$('inboxSetup').onclick=async()=>{
+ if(inboxBusy)return
+ inboxBusy=true;$('inboxSetup').disabled=true;inboxErrorClear()
+ try{
+  await inboxRequest({action:'setup'})
+  toast('Inbox brief queued for Legion.')
+  await inboxLoad()
+ }catch(err){$('inboxError').textContent=err.message}
+ finally{inboxBusy=false;$('inboxSetup').disabled=false}
 }
 

@@ -1,6 +1,7 @@
 import {trusted,boardRoute} from './routes.mjs'
 import {boardLink,reviewAction} from './board-link.mjs'
 import {updates,summary} from './updates.mjs'
+import {workspace,inboxAction,profile as inboxProfile} from './workspace.mjs'
 import {attentionRank} from './modules/alienware-23/index.mjs'
 import {contactAge} from './modules/legion-24/index.mjs'
 import {workSummary} from './modules/alienware-25/index.mjs'
@@ -17,6 +18,7 @@ const here=fileURLToPath(import.meta.url)
 const root=path.dirname(path.dirname(here))
 const host='127.0.0.1:47830'
 const store=path.join(root,'.git','deebuff','projects.json')
+const inboxFile=path.join(root,'.git','deebuff','workspace.json')
 const exec=promisify(execFile)
 const duration=6*3600000
 const folders=['C:/project']
@@ -36,6 +38,7 @@ export function serve(){
  const buildsQueue=builds(root)
  const agent=pulse(path.join(root,'.git','deebuff','pulse.json'),()=>db,folders)
  const board=boardLink(kind=>agent.wake(kind))
+ const inboxStore=workspace(inboxFile)
  let busy=false,issue=''
  async function refresh(){
   if(busy)return
@@ -55,11 +58,12 @@ export function serve(){
   const send=(code,type,data)=>{if(res.headersSent||res.destroyed)return;res.writeHead(code,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff'});res.end(data)}
   if(!trusted(req,root))return send(403,'text/plain','Unrecognized address')
   if(boardRoute(req,res))return
-  if(req.method==='POST'&&req.url==='/delegate'&&req.headers['content-type']==='application/json'){
+  if(req.method==='POST'&&['/delegate','/inbox'].includes(req.url)&&req.headers['content-type']==='application/json'){
    try{
     let text='';req.setEncoding('utf8')
     for await(const part of req){text+=part;if(text.length>9000)throw Error('Task too long')}
     const body=JSON.parse(text)
+    if(req.url==='/inbox')return send(200,'application/json',JSON.stringify(await inboxAction(body,inboxStore)))
     if(body.action==='decision')return send(200,'application/json',JSON.stringify(await reviewAction(body.decision)))
     const service=['newBuild','removeBuild','stopBuild'].includes(body.action)?buildsQueue:agent
     const answer=await service.action(body)
@@ -104,6 +108,12 @@ export function serve(){
      }
      return send(200,'application/json',JSON.stringify(devices.map(d=>({...d,writer:{...d.writer,title:shortTitle(d.writer?.title),age:contactAge(Date.now()-d.writer?.seen)},delivery:items.find(c=>c.id===d.writer?.card)?.status,last:reports.find(e=>e.device===d.name)}))))
     }catch{return send(503,'application/json','[]')}
+   }
+   if(req.url==='/inbox'){
+    try{
+     const {reports}=await board.read()
+     return send(200,'application/json',JSON.stringify({projects:inboxStore.view(reports),profile:inboxProfile}))
+    }catch{return send(503,'application/json',JSON.stringify({error:'Inbox unavailable'}))}
    }
    if(req.url==='/data')return send(200,'application/json',JSON.stringify({...db,busy,issue}))
    const asset=new Map([['/',['projects.html','text/html']],['/projects.js',['projects.js','text/javascript']],['/feed.js',['feed.js','text/javascript']],['/alerts.js',['alerts.js','text/javascript']],['/prism.css',['prism.css','text/css']],['/types.js',['modules/alienware-30/index.mjs','text/javascript']],['/time.js',['modules/legion-31/index.mjs','text/javascript']],['/style.css',['style.css','text/css']]]).get(req.url)

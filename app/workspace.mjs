@@ -64,3 +64,11 @@ export function workspace(file,send=mailbox){
  }
  return {add,view}
 }
+export async function inboxAction(body,store,send=mailbox){
+ const ws=typeof store==='string'?workspace(store,send):store
+ const action=body?.action
+ if(action==='project')return ws.add({name:body.name,text:body.text})
+ if(action==='task')return ws.add({id:body.id,text:body.text})
+ if(action==='setup'){await send('publish',setup());return {state:'queued'}}
+ throw Error('Unknown inbox action')
+}
