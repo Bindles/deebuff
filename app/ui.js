@@ -160,7 +160,9 @@ let linuxTimer,linuxLast
 async function linuxState(action){
  clearTimeout(linuxTimer)
  try{
- const data=await request('/alienware',action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,card:{project:$('projectName').value,task:$('projectTask').value}})}:undefined)
+ const call=action=>request('/alienware',action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,card:{project:$('projectName').value,task:$('projectTask').value}})}:undefined)
+ let data=await call(action==='share'?'publish':action)
+ if(action==='share'&&data.status==='closed')data=await call('start')
  const key=JSON.stringify(data)
  if(linuxLast!==key||action){
  linuxLast=key
@@ -171,6 +173,9 @@ async function linuxState(action){
  const currentReport=recent.find(r=>r.id===data.brief?.id)
  const label=data.at?'Authenticated · '+new Date(data.at).toLocaleString():data.paired?'Profile issued · waiting for first fetch':'Awaiting setup'
  const open=data.status==='open'
+ const publish=document.querySelector('[data-linux="publish"],[data-linux="share"]')
+ publish.dataset.linux=data.status==='closed'?'share':'publish'
+ publish.textContent=data.status==='closed'?'Share and open transfer window':'Share brief'
  let html='<b class="'+(data.at?'green':'gold')+'">'+esc(label)+'</b>'
  if(cap)html+='<p>'+cap.threads+' logical processors · Git '+(cap.git?'✓':'missing')+' · Node '+(cap.node?'✓':'missing')+' · Freebuff '+(cap.cli?'✓':'not on PATH')+'</p>'
  if(data.brief){
@@ -182,8 +187,10 @@ async function linuxState(action){
  if(data.issue)html+='<p class=gold>'+esc(data.issue)+'</p>'
  if(open){
  const cmd=data.command||data.desktop
- const hint=data.command?'One-time pairing in the Linux terminal.':'Paste once in a local Freebuff Desktop chat on the Alienware. For later assignments in the same chat, type “Deebuff”. Approve tool requests if prompted.'
- html+='<small>Window open until '+esc(new Date(data.expires).toLocaleTimeString())+'</small><p>'+hint+'</p><textarea rows="5" readonly id="linuxCommand" aria-label="Desktop prompt">'+esc(cmd)+'</textarea><button class=primary id="copyLinux">Copy '+(data.command?'setup command':'Desktop prompt')+'</button>'
+ const prompt='<textarea rows="5" readonly id="linuxCommand" aria-label="Desktop prompt">'+esc(cmd)+'</textarea><button class=primary id="copyLinux">Copy '+(data.command?'setup command':'Desktop prompt')+'</button>'
+ html+='<small>Window open until '+esc(new Date(data.expires).toLocaleTimeString())+'</small>'
+ html+=data.command?'<p>One-time pairing in the Linux terminal.</p>'+prompt:
+   '<p>In the configured Alienware Desktop project, type <code>/deebuff</code> for one assignment. Results appear here.</p><details><summary>Alternative for a chat without the skill</summary>'+prompt+'</details>'
  }
  html+=data.status==='closed'?'<button data-linux="start" class=primary>'+(data.paired?'Open transfer window':'Pair Alienware')+'</button>':'<button data-linux="stop">Close window</button>'
  if(data.paired)html+='<button class=quiet data-linux="forget">Revoke device</button>'
