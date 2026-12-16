@@ -69,3 +69,37 @@ try{
  assert.equal(b.latest()[0].project,'Legion')
  console.log('PASS legion enrollment uses its own profile, labels and report inbox')
 }finally{b.control('stop')}
+
+const base=fs.mkdtempSync(path.join(os.tmpdir(),'duo-'))
+const peers=['alienware','legion'].map(name=>linux(path.join(base,name),true,()=>{},name))
+const [host,partner]=peers
+try{
+ for(const p of peers){
+  p.control('start')
+  for(let i=0;i<60&&p.view().status==='starting';i++)await wait(100)
+  await runIn(base,p.view().command)
+  p.control('stop')
+  while(p.view().status!=='closed')await wait(50)
+  for(const project of ['One','Two'])p.control('publish',{project,task:'Test'})
+ }
+ assert.equal(linux(path.join(base,'alienware'),true).view().brief.next.length,1)
+ assert.throws(()=>host.control('publish',{project:'Two',task:'Test'}),/Already/)
+ host.control('start',{partner})
+ for(let i=0;i<60&&host.view().status==='starting';i++)await wait(100)
+ assert(host.view().expires>Date.now()+21590000,host.view().issue)
+ for(const [i,p] of peers.entries()){
+  const ip=' --interface 127.0.0.'+(i+1)+' '
+  const url='https://127.0.0.1:'+host.view().endpointPort+'/desktop'
+  const get=n=>'curl -q -fsS'+ip+'-K "$HOME/.config/deebuff/'+n+'.curl" '+url
+  await assert.rejects(runIn(base,get(i?'alienware':'legion')))
+  const task=await runIn(base,get(i?'legion':'alienware'))
+  const post=task.match(/curl -q .*<</)[0].slice(0,-2).replace('-q ', '-q'+ip)
+  await runIn(base,"echo 'UPDATE started' | "+post)
+  assert.equal(p.view().brief.project,'One')
+  await runIn(base,"echo 'DONE verified' | "+post)
+  await assert.rejects(runIn(base,"echo 'DONE verified' | "+post))
+  assert.equal(p.view().brief.project,'Two')
+  assert.equal(p.latest().length,2)
+ }
+ console.log('PASS simultaneous pinned clients, separate inboxes and queue advancement')
+}finally{for(const p of peers)p.control('stop')}

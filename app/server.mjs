@@ -19,6 +19,14 @@ const devicesDir=process.env.DEEBUFF_DEVICES_DIR||path.join(process.env.LOCALAPP
 const deviceTest=process.env.DEEBUFF_DEVICE_SELFTEST==='1'
 const desktops={alienware:linux(path.join(devicesDir,'alienware'),deviceTest,notify),legion:linux(path.join(devicesDir,'legion'),deviceTest,notify,'legion')}
 const alien=desktops.alienware
+function deviceView(name){
+  const d=desktops[name].view()
+  if(name==='legion'&&alien.view().duo){
+    const {status,expires,issue}=alien.view()
+    return {...d,status,expires,issue,duo:true}
+  }
+  return d
+}
 function snapshot(){
   const ledger=path.join(store,'queue.json')
   const db=fs.existsSync(ledger)?JSON.parse(fs.readFileSync(ledger)):{jobs:{},events:[]}
@@ -33,7 +41,12 @@ function snapshot(){
       setup:j?.owner.startsWith('freebuff-')&&status==='active'?handoff(id,j,root):null}
   })
   const reports=Object.entries(desktops).flatMap(([device,d])=>d.latest().map(r=>({...r,device}))).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30)
-  return {items,reports,version:db.events.length,helper:db.helper,slots:2-Number(!!db.helper)-items.filter(i=>['active','review','blocked'].includes(i.status)).length}
+  const devices=Object.keys(desktops).map(name=>{
+    const {status,expires,at,brief,reports,issue}=deviceView(name)
+    return {name,status,expires,at,issue,project:brief?.project,title:brief?.task.split('\n')[0],queued:brief?.next?.length||0,
+      stage:reports.find(r=>r.id===brief?.id)?.kind||(brief?.desktopAt?'Fetched':brief?'Ready to fetch':at?'Paired':'Unpaired')}
+  })
+  return {items,reports,devices,version:db.events.length,helper:db.helper,slots:2-Number(!!db.helper)-items.filter(i=>['active','review','blocked'].includes(i.status)).length}
 }
 const clients=new Set()
 let last=''
@@ -66,7 +79,7 @@ const server=http.createServer(async(req,res)=>{
     if(req.method==='GET'){
       if(url==='/alienware')return send(200,alien.view())
       const device=/^\/devices\/(alienware|legion)$/.exec(url)
-      if(device)return send(200,desktops[device[1]].view())
+      if(device)return send(200,deviceView(device[1]))
       if(url==='/legion')return send(200,legion.read())
       if(url==='/preview'){
         res.setHeader('Content-Security-Policy',"sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
@@ -97,7 +110,14 @@ const server=http.createServer(async(req,res)=>{
       const name=device?device[1]:'alienware'
       const other=desktops[name==='legion'?'alienware':'legion']
       if(action==='start'&&['starting','open'].includes(other.view().status))return send(409,{error:'Close the other device transfer window first.'})
-      return send(200,desktops[name].control(action,card))
+      if(action==='start'&&alien.view().at&&desktops.legion.view().at){
+        alien.control('start',{partner:desktops.legion})
+      }else{
+        if(alien.view().duo&&name==='legion'&&['stop','forget'].includes(action))alien.control('stop')
+        desktops[name].control(action,action==='publish'?card:undefined)
+      }
+      notify()
+      return send(200,deviceView(name))
     }
     if(url==='/legion')return send(200,legion.control(action,message))
     const state=snapshot()
@@ -122,4 +142,7 @@ const server=http.createServer(async(req,res)=>{
     exec(process.execPath,[file('dispatch.mjs'),'board'],options).catch(()=>console.warn('Snapshot refresh pending'))
   }catch(e){send(409,{error:(e.stderr||e.message).trim().slice(0,500)})}
 })
-server.listen(port,'127.0.0.1',()=>console.log(origin))
+server.listen(port,'127.0.0.1',()=>{
+  console.log(origin)
+  if(!deviceTest&&port===47831)import('./projects.mjs').then(m=>m.serve()).catch(()=>console.warn('Project view unavailable'))
+})

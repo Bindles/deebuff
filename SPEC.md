@@ -1,0 +1,39 @@
+# Deebuff product and delivery spec
+
+## First outcome
+
+From the gaming PC, recover a project, see what changed, recognize which machine needs attention and send the next bounded request. The operator should be able to return after a weekend without reconstructing a directory, account or chat. Preserve unfinished work even when a device disappears.
+
+## Available in this build
+
+- Start Deebuff.cmd opens Mission Control on loopback port 47831. My projects opens port 47830. The coordinator can run with the browser closed. Keep the host running and awake.
+- My projects scans Git metadata under C:\project and the parent ChatGPT folder on this PC, two levels deep, up to 80 checkouts. Exclude Buffer-prefixed folders, worker folders, hidden folders and links. Remember the last observation for missing checkouts. Group likely related histories, keep every checkout separate and retain unknown push state. A common history is a hint, never permission to merge, deduplicate files or delete.
+- The first watch lasts six hours. Check about every 15 minutes in a separate process. Stop watch prevents future scans. Refresh requests one scan. A snapshot records branch, head, local counts and upstream distance. A change in a count or tip can be observed. Same-count edits between scans may be invisible. Notes are local to the current browser, separate from Git and from remote briefs.
+- Draft for either paired Desktop opens a project-labelled composer. Only the submitted project and instructions travel. Neither repository access nor a working folder follows from the label.
+- Each PC has one current assignment and up to twenty pending. A manual Desktop request fetches one. UPDATE records progress. BLOCKED keeps ownership and needs a decision. DONE records claimed completion and exposes the next item. Skip invalidates the old address. Late results cannot advance the next task. Keep evidence separate from approval.
+- A single six-hour private receiver serves two paired addresses with separate credentials and pinned certificates. Stop either window to stop both. Enrollment and the legacy connectivity probe retain short windows. Manual Desktop initiation remains necessary. Closing the browser does not end the receiver. Logs and pairing material stay on the coordinator. No remote shell, unattended model calls, automatic account changes or new paid service.
+
+## Delegation contract
+
+1. Give each task a project, objective, allowed inputs and writes, evidence, budget and stop condition. Prefer local deterministic checks, then a bounded Desktop assessment. Use GPT for unresolved decisions, UI direction and acceptance review.
+2. Reserve an exclusive checkout and scope for any writing through dispatch.mjs. Two local writer slots. A Desktop diagnostic does not reserve one or grant permission to write. Blocked writers retain their slot and checkout. No recursive assignment or concurrent edits to a shared path.
+3. Require one scoped commit, test output and a short handoff. Independently inspect the pinned diff, reproduce acceptance and choose accept or revise. Never execute returned text. Keep both alternatives until review. A failed integration stops.
+4. The next priority is reducing human starts. Test a supported supervised session with multiple bounded checks and one report. For unattended work, restrict execution to explicitly approved local test recipes with fixed arguments, workspaces, deadlines and cancel controls. Maintain a separate approval for writes and publication.
+
+## Release gates
+
+| Gate | Demonstration | State |
+| --- | --- | --- |
+| Recover | Find one project among 18, its outstanding work and a next step within 15 seconds | Local view built, human timing pending |
+| Deliver | Both paired PCs fetch different tasks during one window, send receipts, and fail to read each other's work | Loopback passed, simultaneous live evidence pending |
+| Build | One supervised remote writer hands back a reviewed isolated change without moving personal files | Pending checkout transport and independent verification |
+| Continue | Interrupt a six-hour run, reconnect, recover remaining work without duplicate writes or quota surprises | Local watch available, distributed run pending |
+| Everywhere | Enrolled phone can inspect, pause and answer one blocked task from outside Wi-Fi | Pending authenticated remote access |
+
+## Next product increments
+
+- Resolve DB-02 and DB-03 from real observations. Keep untested Remote, CLI resume and Mission capabilities unknown. Make the integration decision from recorded evidence.
+- Consolidate per-device inventories and task receipts into a project timeline. Add durable synchronized next steps, provenance and an attention list ranked by blockers, review requests and time since progress. Keep a compact fleet strip and expand details on demand.
+- Prefer Alienware for compatible Linux builds and shared caches. Preserve Windows-only workloads on Windows. Measure disk and memory before recommending relocation. Give games and personal use priority. Never remove tools or copies automatically.
+- Add private phone access, one-tap pause and bounded approvals before remote writes. Test disconnects, expired permissions, stale requests and duplicate receipts.
+- Add live previews, reversible alternatives, annotations and Codefield-style playback of observable edits, tests and results. Correlate parent tasks and subagents. Display missing telemetry explicitly. Never synthesize private agent reasoning.

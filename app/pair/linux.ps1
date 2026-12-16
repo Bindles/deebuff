@@ -1,10 +1,15 @@
-param([string]$Store,[ValidateSet('alienware','legion')][string]$Device='alienware',[switch]$SelfTest)
+param([string]$Store,[ValidateSet('alienware','legion','duo')][string]$Device='alienware',[switch]$Extended,[switch]$SelfTest)
 $ErrorActionPreference='Stop'
 $local='10.0.0.184'
 $peer=if($Device -eq 'legion'){'10.0.0.168'}else{'10.0.0.157'}
 $port=47832
 if($SelfTest){$local=$peer='127.0.0.1'; $port=0}
 $cert=[Security.Cryptography.X509Certificates.X509Certificate2]::new((Join-Path $Store 'server.pfx'),'', [Security.Cryptography.X509Certificates.X509KeyStorageFlags]::UserKeySet)
+if($Device -eq 'duo'){
+ $secondPeer=if($SelfTest){'127.0.0.2'}else{'10.0.0.168'}
+ $second=[Security.Cryptography.X509Certificates.X509Certificate2]::new((Join-Path (Split-Path $Store -Parent) 'legion/server.pfx'),'', [Security.Cryptography.X509Certificates.X509KeyStorageFlags]::UserKeySet)
+}
+$seconds=if($Extended){21600}else{540}
 $listener=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Parse($local),$port)
 $listener.ExclusiveAddressUse=$true
 $listener.Start(3)
@@ -12,21 +17,28 @@ try {
  if(!$SelfTest){
   $helper=Join-Path $PSScriptRoot 'permission.ps1'
   $arguments=@('-NoProfile','-NonInteractive','-File',('"'+$helper+'"'),'-ReceiverPid',$PID,'-Device',$Device)
+  if($Extended){$arguments+="-Extended"}
   $guard=Start-Process -FilePath "$PSHOME\powershell.exe" -WindowStyle Hidden -Verb RunAs -ArgumentList $arguments -PassThru
  }
  [Console]::WriteLine('READY '+$listener.LocalEndpoint.Port)
  $timer=[Diagnostics.Stopwatch]::StartNew()
- while($timer.Elapsed.TotalSeconds -lt 540){
+ while($timer.Elapsed.TotalSeconds -lt $seconds){
   if(!$SelfTest -and $guard.HasExited){throw 'Private firewall permission unavailable'}
   if(!$listener.Pending()){Start-Sleep -Milliseconds 100;continue}
   $client=$listener.AcceptTcpClient()
   $tls=$null
   try{
-   if($client.Client.RemoteEndPoint.Address.ToString() -ne $peer){continue}
+   $address=$client.Client.RemoteEndPoint.Address.ToString()
+   $identity=$cert
+   $prefix='REQUEST'
+   if($Device -eq 'duo' -and $address -eq $secondPeer){
+    $identity=$second
+    $prefix='LEGION'
+   }elseif($address -ne $peer){continue}
    $client.ReceiveTimeout=3000
    $client.SendTimeout=3000
    $tls=[Net.Security.SslStream]::new($client.GetStream(),$false)
-   $tls.AuthenticateAsServer($cert,$false,[Security.Authentication.SslProtocols]::Tls12,$false)
+   $tls.AuthenticateAsServer($identity,$false,[Security.Authentication.SslProtocols]::Tls12,$false)
    $deadline=$timer.Elapsed.TotalSeconds+4
    $text=''
    while($text.Length -lt 4096 -and $timer.Elapsed.TotalSeconds -lt $deadline){
@@ -58,7 +70,7 @@ try {
     if($count -ne $size){continue}
     $payload=[Convert]::ToBase64String($buf)
    }
-   [Console]::WriteLine("REQUEST $route $key $payload")
+   [Console]::WriteLine("$prefix $route $key $payload")
    $reply=[Console]::ReadLine()
    if(!$reply){break}
    $status=if($reply.StartsWith('200 ')){'200 OK'}else{'403 Forbidden'}
@@ -72,4 +84,4 @@ try {
   catch [Security.Authentication.AuthenticationException]{continue}
   finally{if($tls){$tls.Dispose()};$client.Dispose()}
  }
-}finally{$listener.Stop();$cert.Dispose()}
+}finally{$listener.Stop();$cert.Dispose();if($second){$second.Dispose()}}

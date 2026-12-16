@@ -29,17 +29,22 @@ export function linux(dir,test=false,onReport=()=>{},device='alienware'){
   }
   return hash(new X509Certificate(fs.readFileSync(file('server.pem'))).publicKey.export({type:'spki',format:'der'})).toString('base64')
  }
+ let partner=null
  let child,status='closed',command='',url='',pin='',expires=0,issue=''
  const reports=()=>read('reports.json',[])
  const latest=()=>reports().slice(-30).reverse()
  function current(){
   const b=read('brief.json')
   if(b&&!b.id){b.id=token().slice(0,32);write('brief.json',b)}
+  if(b?.next?.length&&reports().some(r=>r.id===b.id&&r.kind==="DONE")){
+   const [first,...next]=b.next
+   write("brief.json",{...first,next});return {...first,next}
+  }
   return b
  }
  function view(){
   const device=read('device.json'),brief=current()
-  return {status,command,expires,issue,paired:!!device,at:device?.at,capabilities:device?.capabilities,brief,
+  return {endpointPort:test&&url?new URL(url).port:undefined,duo:!!partner,status,command,expires,issue,paired:!!device,at:device?.at,capabilities:device?.capabilities,brief,
     reports:latest(),
     desktop:'In this Desktop chat, when I say “Deebuff”, run this read-only fetch once and follow the current brief and reporting instructions. Never print the curl profile or credentials. Do not poll. Start now.\n\ncurl -q -fsS -K '+config+' https://10.0.0.184:47832/desktop',
     fetch:device?'curl -q -fsS -K '+config+' https://10.0.0.184:47832/brief':null}
@@ -56,37 +61,54 @@ export function linux(dir,test=false,onReport=()=>{},device='alienware'){
    const {project,task}=data
    if(!read('device.json')?.at)throw Error('Wait for the first authenticated fetch')
    if(typeof project!=='string'||typeof task!=='string'||!project.trim()||!task.trim()||project.length>90||task.length>5000||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(task+project))throw Error('Enter a project and a short task.')
-   write('brief.json',{id:token().slice(0,32),project,task,at:new Date().toISOString()})
+   const active=current(),item={id:token().slice(0,32),project,task,at:new Date().toISOString()}
+   if(active&&!reports().some(r=>r.id===active.id&&r.kind==='DONE')){
+    const next=active.next||[]
+    if(next.length>=20)throw Error('This device already has 20 waiting tasks.')
+    if([active,...next].some(b=>b.project===project&&b.task===task))throw Error('Already in this queue.')
+    write('brief.json',{...active,next:[...next,item]})
+   }else write('brief.json',item)
    return view()
   }
   if(action==='clear'){
-   if(fs.existsSync(file('brief.json')))fs.unlinkSync(file('brief.json'))
+   const [first,...next]=current()?.next||[]
+   if(first)write('brief.json',{...first,next})
+   else if(fs.existsSync(file('brief.json')))fs.unlinkSync(file('brief.json'))
    return view()
   }
   if(action!=='start'||child)throw Error('Wait for the receiver to close.')
   pin=certificate()
+  partner=data.partner?.handle && device==='alienware' && read('device.json')?.at && data.partner.view().at ? data.partner : null
+  const long=!!read('device.json')?.at
+  const duration=long?21600000:540000
   const code=token().slice(0,24)
   status='starting';issue=''
-  child=spawn(path.join(process.env.SystemRoot,'System32/WindowsPowerShell/v1.0/powershell.exe'),['-NoProfile','-NonInteractive','-File',script,'-Store',dir,'-Device',device,...(test?['-SelfTest']:[])],{windowsHide:true,stdio:['pipe','pipe','pipe']})
+  child=spawn(path.join(process.env.SystemRoot,'System32/WindowsPowerShell/v1.0/powershell.exe'),['-NoProfile','-NonInteractive','-File',script,'-Store',dir,'-Device',partner?'duo':device,...(long?['-Extended']:[]),...(test?['-SelfTest']:[])],{windowsHide:true,stdio:['pipe','pipe','pipe']})
   const proc=child
   proc.stdin.on('error',()=>{})
   proc.stderr.on('data',b=>{issue=b.toString().split('\n')[0].slice(0,180)})
-  const timer=setTimeout(()=>proc.kill(),600000)
+  const timer=setTimeout(()=>proc.kill(),duration+60000)
   proc.on('error',e=>{issue=e.message})
-  proc.on('close',()=>{clearTimeout(timer);status='closed';command='';child=null})
+  proc.on('close',()=>{clearTimeout(timer);status='closed';command='';child=null;partner=null})
   createInterface({input:proc.stdout}).on('line',line=>{
    if(line.startsWith('READY ')){
-    status='open';expires=Date.now()+540000
+    status='open';expires=Date.now()+duration;timer.refresh()
     url='https://'+(test?'127.0.0.1':'10.0.0.184')+':'+Number(line.slice(6))
     if(!read('device.json'))command='(umask 077; mkdir -p "$HOME/.config/deebuff" && f=$(mktemp "$HOME/.config/deebuff/transfer.XXXXXX") && curl -q -kfSs --noproxy "*" --pinnedpubkey "sha256//'+pin+'" -o "$f" "'+url+'/join/'+code+'/$(nproc)/$(command -v git >/dev/null && echo 1 || echo 0)/$(command -v node >/dev/null && echo 1 || echo 0)/$(command -v freebuff >/dev/null && echo 1 || echo 0)" && mv "$f" '+config+' && curl -q -fsS -K '+config+' '+url+'/brief)'
     return
    }
+   if(line.startsWith('LEGION ')&&partner)return partner.handle('REQUEST '+line.slice(7),proc,url)
+   handle(line,proc,url,code)
+  })
+  return view()
+ }
+ function handle(line,proc,url,code=null){
    if(!line.startsWith('REQUEST '))return
    const send=(ok,text)=>proc.stdin.write((ok?'200 ':'403 ')+Buffer.from(text).toString('base64')+'\n')
    const [,route,bearer,payload]=line.split(' ')
    const device=read('device.json')
    const join=new RegExp('^/join/'+code+'/([1-9][0-9]{0,2})/([01])/([01])/([01])$').exec(route)
-   if(!device&&join&&command){
+   if(code&&!device&&join&&command){
     const key=token()
     write('device.json',{hash:hash(key).toString('hex'),capabilities:{threads:+join[1],git:join[2]==='1',node:join[3]==='1',cli:join[4]==='1'}})
     command=''
@@ -106,6 +128,7 @@ export function linux(dir,test=false,onReport=()=>{},device='alienware'){
     const report={id:brief.id,project:brief.project,title:brief.task.split('\n')[0].slice(0,160),at:new Date().toISOString(),kind,text}
     write('reports.json',[...all,report])
     send(true,'Report received by Deebuff\n')
+    current()
     onReport(report)
     return
    }
@@ -126,8 +149,6 @@ export function linux(dir,test=false,onReport=()=>{},device='alienware'){
     ].join('\n\n').replace(/(DEEBUFF_REPORT')\n\n/,'$1\n').replace('\n\nDEEBUFF_REPORT\n','\nDEEBUFF_REPORT\n'))
    }
    send(true,brief?'Project: '+brief.project+'\n'+brief.task+'\n':''+name+' paired. No task selected yet.\n')
-  })
-  return view()
  }
- return {control,view,latest}
+ return {control,view,latest,handle}
 }

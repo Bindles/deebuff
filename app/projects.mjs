@@ -1,0 +1,72 @@
+import fs from 'node:fs'
+import http from 'node:http'
+import path from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {execFile} from 'node:child_process'
+import {promisify} from 'node:util'
+const here=fileURLToPath(import.meta.url)
+const root=path.dirname(path.dirname(here))
+const host='127.0.0.1:47830'
+const store=path.join(root,'.git','deebuff','projects.json')
+const exec=promisify(execFile)
+const duration=6*3600000
+export function merge(previous,report){
+ const known=new Map(previous.map(c=>[c.checkoutId,c]))
+ const rows=report.checkouts.map(c=>{
+  const old=known.get(c.checkoutId)
+  known.delete(c.checkoutId)
+  const changed=old&&['head','branch','trackedChanges','untrackedFiles','unpushedCommits'].some(k=>c[k]!==old[k])
+  return {...c,changedAt:changed?report.generatedAt:old?.changedAt||null}
+ })
+ return rows.concat([...known.values()].map(c=>({...c,missing:true})))
+}
+export function serve(){
+ let db=fs.existsSync(store)?JSON.parse(fs.readFileSync(store)):{rows:[],end:Date.now()+duration}
+ let busy=false,issue=''
+ async function refresh(){
+  if(busy)return
+  busy=true
+  try{
+   const {stdout}=await exec(process.execPath,[here,'measure'],{timeout:120000,windowsHide:true,maxBuffer:2**22})
+   const report=JSON.parse(stdout)
+   const next={rows:merge(db.rows,report),at:report.generatedAt,end:db.end,roots:report.roots,errors:report.errors.length}
+   fs.writeFileSync(store+'.tmp',JSON.stringify(next))
+   fs.renameSync(store+'.tmp',store)
+   db=next
+   issue=''
+  }catch{issue='Scan interrupted. Showing the last saved results.'}
+  finally{busy=false}
+ }
+ const server=http.createServer((req,res)=>{
+  const send=(code,type,data)=>{res.writeHead(code,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff'});res.end(data)}
+  if(req.headers.host!==host||req.headers.origin&&req.headers.origin!=='http://'+host)return send(403,'text/plain','Local only')
+  if(req.method==='POST'&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'&&['/scan','/watch','/stop'].includes(req.url)){
+   if(req.url!=='/scan'){
+    db.end=req.url==='/watch'?Date.now()+duration:0
+    fs.writeFileSync(store,JSON.stringify(db))
+   }
+   if(req.url!=='/stop')refresh()
+   return send(202,'application/json','{}')
+  }
+  if(req.method==='GET'){
+   if(req.url==='/data')return send(200,'application/json',JSON.stringify({...db,busy,issue}))
+   const asset=new Map([['/',['projects.html','text/html']],['/projects.js',['projects.js','text/javascript']],['/style.css',['style.css','text/css']]]).get(req.url)
+   if(asset)return send(200,asset[1],fs.readFileSync(path.join(root,'app',asset[0])))
+  }
+  send(404,'text/plain','Unavailable')
+ })
+ server.on('error',e=>console.warn('Project view',e.code))
+ server.listen(47830,'127.0.0.1',()=>{
+  if(db.end>Date.now())refresh()
+  setInterval(()=>{if(db.end>Date.now()&&(!db.at||Date.now()-Date.parse(db.at)>=900000))refresh()},60000).unref()
+ })
+ return server
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===here){
+ if(process.argv[2]==='measure'){
+  const {discover}=await import('../inventory/discover.mjs')
+  const folders=['C:/project']
+  if(path.basename(path.dirname(root)).toLowerCase()==='chatgpt')folders.push(path.dirname(root))
+  console.log(JSON.stringify(discover(folders,{maxCheckouts:80,maxDepth:2,exclude:['buffer','workers']})))
+ }else serve()
+}

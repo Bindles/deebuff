@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node dispatch.test.mjs && node bridge.test.mjs && node app/server.test.mjs",
+    "test": "node dispatch.test.mjs && node bridge.test.mjs && node app/server.test.mjs && node app/projects.test.mjs && node inventory/test.mjs",
+    "test:devices": "node app/pair/linux.test.mjs && node app/pair/test.mjs",
     "start": "node app/server.mjs"
   },
   "dependencies": {

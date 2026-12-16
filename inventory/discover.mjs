@@ -362,6 +362,7 @@ export function discover(roots, options = {}) {
       for (const entry of entries) {
         if (entry.isSymbolicLink() || !entry.isDirectory()) continue
         const lower = entry.name.toLowerCase()
+        if (options.exclude?.some(prefix=>lower.startsWith(prefix))) continue
         if (lower.startsWith('.') || SKIP_DIRECTORY_NAMES.has(lower)) continue
         children.push(entry.name)
       }

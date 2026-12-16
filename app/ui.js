@@ -14,6 +14,8 @@ const stamp=e=>e?new Date(e.at).toLocaleString(undefined,{month:'short',day:'num
 const button=(name,label,style='')=>'<button data-action="'+name+'" class="'+style+'">'+label+'</button>'
 function render(){
  if(!state)return
+ $('fleet').innerHTML=(state.devices||[]).map(d=>'<button data-peer="'+d.name+'"><div class=row><b>'+ (d.name==='legion'?'Legion':'Alienware')+'</b><span class=fill></span><small class="'+(d.status==='open'?'green':'')+'">'+(d.status==='open'?'Open until '+new Date(d.expires).toLocaleTimeString():d.status==='starting'?'Opening…':'Window closed')+'</small></div><p>'+esc(d.title||'No assignment')+'</p><small class="'+(['BLOCKED','Ready to fetch','Unpaired'].includes(d.stage)?'gold':'green')+'">'+esc(d.issue||(d.stage==='Ready to fetch'&&d.status==='open'?(d.name==='legion'?'Type Deebuff in Desktop':'Type /deebuff in Desktop'):d.stage))+'</small> · '+d.queued+' queued</button>').join('')
+ $('fleet').onclick=e=>{const peer=e.target.closest('[data-peer]');if(peer)openLinux(peer.dataset.peer)}
  const result=state.reports?.[0]
  if(result){
   const device=result.device==='legion'?'legion':'alienware'
@@ -43,7 +45,7 @@ function render(){
  const copy=k=>'<div class=copy><div class=row><small>'+esc(entries[k][0])+'</small><span class=fill></span><button data-copy="'+k+'">Copy</button></div><code>'+esc(entries[k][1])+'</code></div>'
  actions+='<details id="setup-'+i.id+'" '+(!i.channel?'open':'')+'><summary>Freebuff handoff</summary>'+copy(0)+'<details id="settings-'+i.id+'"><summary>MCP settings · Integrations → Custom</summary>'+[1,2,3,4,5].map(copy).join('')+'</details>'+copy(6)+'</details>'
  }
- if(s==='ready')actions+='<button id=linuxTest>Draft Alienware brief</button>'
+ if(s==='ready')actions+='<button id=linuxTest>Ask Alienware</button><button id=legionTest>Ask Legion</button>'
  if(['review','active','blocked'].includes(s)){
  actions+='<div><textarea id=message maxlength=1200 aria-label="Decision or feedback" placeholder="'+(s==='active'?'Leave a reply for the next brief…':'Explain what should happen next…')+'"></textarea><div class=row>'+(s==='active'?button('reply','Save reply'):button('revise',s==='review'?'Request changes':'Reply and resume'))+'<span class=fill></span>'+button('release','Release slot','quiet')+'</div></div>'
  }
@@ -157,6 +159,7 @@ function showLegion(){if(location.hash==='#legion'&&!$('legion').open)$('devices
 window.addEventListener('hashchange',showLegion)
 showLegion()
 
+const deviceDrafts=new Map()
 let linuxTimer,linuxLast,linuxDevice='alienware'
 async function linuxState(action){
  clearTimeout(linuxTimer)
@@ -164,7 +167,10 @@ async function linuxState(action){
  try{
  const call=act=>request('/devices/'+device,act?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:act,card:{project:$('projectName').value,task:$('projectTask').value}})}:undefined)
  let data=await call(action==='share'?'publish':action)
+ if(device!==linuxDevice)return
+ if(['publish','share'].includes(action))$('projectTask').value=''
  if(action==='share'&&data.status==='closed')data=await call('start')
+ if(device!==linuxDevice)return
  const key=JSON.stringify(data)
  if(linuxLast!==key||action){
  linuxLast=key
@@ -173,29 +179,30 @@ async function linuxState(action){
  $('reports').innerHTML=recent.map(r=>'<article class="event"><div class="row"><b>'+esc(r.project)+'</b><span class="pill '+(r.kind==='BLOCKED'?'blocked':'done')+'">'+esc(r.kind)+'</span><time>'+stamp(r)+'</time></div><small>'+esc(r.title)+'</small><p>'+esc(r.text)+'</p></article>').join('')||'<small>No reports received yet.</small>'
  $('inbox').querySelector('summary').textContent='Result inbox · '+recent.length
  const currentReport=recent.find(r=>r.id===data.brief?.id)
- const label=data.at?'Authenticated · '+new Date(data.at).toLocaleString():data.paired?'Profile issued · waiting for first fetch':'Awaiting setup'
+ const authenticated=data.at?'Authenticated · '+new Date(data.at).toLocaleString():data.paired?'Profile issued · waiting for first fetch':'Awaiting setup'
  const open=data.status==='open'
  const publish=document.querySelector('[data-linux="publish"],[data-linux="share"]')
  publish.dataset.linux=data.status==='closed'?'share':'publish'
- publish.textContent=data.status==='closed'?'Share and open transfer window':'Share brief'
- let html='<b class="'+(data.at?'green':'gold')+'">'+esc(label)+'</b>'
+ publish.textContent=(data.brief&&currentReport?.kind!=='DONE'?'Add to queue':'Share brief')+(data.status==='closed'?' and open window':'')
+ let html='<b class="'+(data.at?'green':'gold')+'">'+esc(authenticated)+'</b>'
  if(cap)html+='<p>'+cap.threads+' logical processors · Git '+(cap.git?'✓':'missing')+' · Node '+(cap.node?'✓':'missing')+' · Freebuff '+(cap.cli?'✓':'not on PATH')+'</p>'
  if(data.brief){
  const fetched=data.brief.desktopAt
  html+='<small>Shared · '+esc(data.brief.project)+' · '+esc(new Date(data.brief.at).toLocaleString())+'</small><b class="'+(fetched?'green':'gold')+'">'+(currentReport?'Desktop report on file':fetched?'Desktop brief requested':'Waiting for Desktop to fetch')+'</b><details><summary>View shared instructions</summary><p class="shared-task">'+esc(data.brief.task)+'</p></details>'
  }
+ if(data.brief?.next?.length)html+='<details><summary>Up next · '+data.brief.next.length+'</summary><ol>'+data.brief.next.map(b=>'<li>'+esc(b.project)+' · '+esc(b.task.split('\n')[0])+'</li>').join('')+'</ol></details>'
  if(currentReport)html+='<b class=green>'+esc(currentReport.kind)+' · Report received</b><p class="shared-task">'+esc(currentReport.text)+'</p>'
  if(data.status==='starting')html+='<p>Approve the temporary receiver in Windows.</p>'
  if(data.issue)html+='<p class=gold>'+esc(data.issue)+'</p>'
  if(open){
  const cmd=data.command||data.desktop
  const prompt='<textarea rows="5" readonly id="linuxCommand" aria-label="Desktop prompt">'+esc(cmd)+'</textarea><button class=primary id="copyLinux">Copy '+(data.command?'setup command':'Desktop prompt')+'</button>'
- html+='<small>Window open until '+esc(new Date(data.expires).toLocaleTimeString())+'</small>'
+ html+='<small>Window open '+(data.duo?'for both PCs ':'')+'until '+esc(new Date(data.expires).toLocaleTimeString())+'</small>'
    html+=data.command?'<p>One-time pairing in a Bash terminal on '+label+'.</p>'+prompt:
-   device==='legion'?'<p>Paste this starter prompt into a Freebuff Desktop chat on Legion. For later tasks, say <code>Deebuff</code>.</p>'+prompt:
+   device==='legion'?'<p>In the configured Legion chat, type <code>Deebuff</code>.</p><details><summary>Set up a new chat</summary>'+prompt+'</details>':
    '<p>In the configured Alienware Desktop project, type <code>/deebuff</code> for one assignment. Results appear here.</p><details><summary>Alternative for a chat without the skill</summary>'+prompt+'</details>'
  }
- html+=data.status==='closed'?'<button data-linux="start" class=primary>'+(data.paired?'Open transfer window':'Pair '+label)+'</button>':'<button data-linux="stop">Close window</button>'
+ html+=data.status==='closed'?'<button data-linux="start" class=primary>'+(data.paired?'Open transfer window':'Pair '+label)+'</button>':'<button data-linux="stop">Close '+(data.duo?'both windows':'window')+'</button>'
  if(data.paired)html+='<button class=quiet data-linux="forget">Revoke device</button>'
  $('linuxStatus').innerHTML=html
  $('linuxBrief').hidden=!data.at
@@ -207,6 +214,9 @@ async function linuxState(action){
 }
 function openLinux(device='alienware'){
  linuxDevice=device
+ const draft=deviceDrafts.get(device)
+ $('projectName').value=draft?.project||'Deebuff'
+ $('projectTask').value=draft?.task||''
  $('linuxTitle').textContent=device==='legion'?'Legion':'Alienware'
  $('linuxSub').textContent=device==='legion'?'Freebuff Desktop · 10.0.0.168':'Freebuff Desktop · Omarchy · 10.0.0.157'
  linuxLast=null
@@ -216,15 +226,26 @@ function openLinux(device='alienware'){
 }
 $('linuxBox').onclick=e=>{
  const a=e.target.dataset.linux
- if(a&&(a!=='forget'||confirm('Revoke the saved Linux profile and clear its shared brief?')))linuxState(a)
+ if(a==='clear'&&!confirm('Remove this assignment and advance to the next one?'))return
+ if(a&&(a!=='forget'||confirm('Revoke this device and clear its entire queue?')))linuxState(a)
 }
 $('linuxOpen').onclick=()=>openLinux('alienware')
 $('legionOpen').onclick=()=>openLinux('legion')
-document.addEventListener('click',e=>{if(e.target.id==='linuxTest'){const i=current();$('projectName').value='Deebuff';$('projectTask').value='DB-'+i.id+' · '+i.title+'\n'+i.task+'\nAcceptance: '+i.proof+'\nRead-only assessment only. No source changes without an assigned checkout. Report blockers and checks.';openLinux()}})
-$('linuxBox').onclose=()=>{clearTimeout(linuxTimer);if(['#alienware','#legion-desktop'].includes(location.hash))history.replaceState(null,'','/')}
+document.addEventListener('click',e=>{if(['linuxTest','legionTest'].includes(e.target.id)){const i=current();openLinux(e.target.id==='legionTest'?'legion':'alienware');$('projectName').value='Deebuff';$('projectTask').value='DB-'+i.id+' · '+i.title+'\n'+i.task+'\nAcceptance: '+i.proof+'\nRead-only assessment only. No source changes without an assigned checkout. Report blockers and checks.'}})
+$('linuxBox').onclose=()=>{deviceDrafts.set(linuxDevice,{project:$('projectName').value,task:$('projectTask').value});clearTimeout(linuxTimer);if(['#alienware','#legion-desktop'].includes(location.hash.split('?')[0]))history.replaceState(null,'','/')}
 function linuxHash(){
- const device=location.hash==='#legion-desktop'?'legion':location.hash==='#alienware'?'alienware':null
- if(device&&!$('linuxBox').open)openLinux(device)
+ const hash=location.hash.split('?')[0],device=hash==='#legion-desktop'?'legion':hash==='#alienware'?'alienware':null
+ if(device&&!$('linuxBox').open){
+ openLinux(device)
+ const params=new URLSearchParams(location.hash.split('?')[1])
+ const project=params.get('project'),counts=params.get('counts')
+ if(project){
+  $('projectName').value=project.slice(0,90)
+  $('projectTask').value=counts&&counts.length<1400&&/^[0-9?,/]+$/.test(counts)?
+   'Review local work before continuing\nMain PC checkouts (tracked changes / new files / commits ahead, ? means unknown) '+counts+'. Based only on these counts, suggest the safest next check and one risk in under 60 words. No file access or changes.':''
+  $('projectTask').focus()
+ }
+ }
 }
 window.addEventListener('hashchange',linuxHash)
 linuxHash()
