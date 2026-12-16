@@ -1,0 +1,1 @@
+export function contactAge(elapsedMs){if(typeof elapsedMs!=='number'||!isFinite(elapsedMs)||elapsedMs<0)return'Unknown';if(elapsedMs<60000)return'Just now';if(elapsedMs<3600000)return Math.floor(elapsedMs/60000)+'m ago';return Math.floor(elapsedMs/3600000)+'h ago';}
