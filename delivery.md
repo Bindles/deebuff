@@ -1,0 +1,37 @@
+# Deebuff · Operator guide
+
+## The promise
+
+From the gaming PC, identify three machines and their last reliable activity, find one project across multiple checkouts, see what needs a decision, then resume it without looking up an account. On cellular, use the iPhone to send a bounded action and see what actually happened.
+
+Stable gallery positions preserve visual memory. The attention inbox sorts independently. Each tile gets one image or evidence summary, a status, freshness and the next action. Expand to see contributions, branches, provider, device and history. Keep alternatives and annotations. Reject records feedback. Restoring files is a separate decision.
+
+## Spending the weekly allowance
+
+The allowance renews weekly. No assumption about its token count or remaining balance. Use the strongest model for the first interaction design, shared data contract, disputed architecture and sampled integration reviews. Keep roughly a quarter for surprises. Never make a routine card wait for that model. Suggested roles are replaceable.
+
+1. Start DB-01 and DB-02. DB-03 takes the next slot. For hardware tests, a builder can prepare the script and report unknowns but acceptance waits for actual observations.
+2. After DB-01, prioritize DB-05 and DB-04. Then DB-20 can run independently of the provider research. DB-06 is time-boxed and cannot hold up DB-07.
+3. DB-07 chooses a path even if an integration is unavailable. Document a manual handoff. DB-08, 09 and 10 can proceed in pairs, followed by 11. DB-19 tests the actual weekend use case before DB-12.
+4. Once the baseline works, benchmark one remote build before removing any local tooling. Windows-specific requirements stay local. Tool removal requires separate approval, a fallback and a proven replacement.
+5. When usage runs low, stop generating broad plans. Hand the next available builder one brief and the last verified result. Bring only unresolved design choices or evidence of regressions back to Astra.
+
+## Local coordination
+
+No server, subscription, cloud repository or package install. Use Node and Git. Run these from the primary checkout. cards.json is the catalog, ordered as ID, phase, suggested role, title, prerequisite IDs, task, acceptance, exclusive directory. The coordinator stores the claim ledger and audit events under .git/deebuff on this host. Never run two coordinators on different synced PCs. This is local state, outside Git history. Back it up privately with the repository when idle.
+
+- node dispatch.mjs list shows current eligibility.
+- node dispatch.mjs claim 01 builder-a reserves one slot and prints a private local clone path. Give that path and node dispatch.mjs brief 01 output to the worker. Launch the chosen client manually unless its integration explicitly supports delegation.
+- node dispatch.mjs submit 01 "test result and evidence path" checks the completed worker commit and pins its hash. The worker stops writing.
+- An independent reviewer inspects git show HEAD in that clone, verifies acceptance, checks for secrets and unexpected generated files, and reruns appropriate checks in isolation. Review untrusted code before running it. The coordinator records node dispatch.mjs accept 01 reviewer-b "verified result". This cherry-picks exactly one reviewed commit into a clean local main.
+- node dispatch.mjs revise 01 "reason" reopens the same checkout. node dispatch.mjs block 01 "reason" reserves it while waiting. node dispatch.mjs release 01 "reason" retires the claim without deleting files. A fresh claim starts clean. Retired and accepted clones are retained for recovery. Check disk use before larger batches.
+- node dispatch.mjs board regenerates progress.html. Reopen it to read current status. roadmap.html is an independent what-if planner. Browser changes never assign work.
+- node dispatch.test.mjs runs the coordinator checks in a disposable local repository.
+
+## Parallel work and recovery
+
+One coordinator, two reserved slots maximum including reviews awaiting integration. Each writer has one checkout and one directory. No nested swarms. A parent may propose one read-only helper if the second slot is empty. Reserve it with node dispatch.mjs helper 01 helper-a "one question" and close with node dispatch.mjs return 01 "finding". Helpers have no writes, tools with side effects or children. Prefer one shared fixture and two small variants over two complete builds. One integration at a time. Shared files require their own scoped card and decision before other writers proceed.
+
+The CLI enforces claim, dependency and integration checks. It does not start agents, authenticate reviewers, restrict the OS or count processes outside the queue. Use trusted workers with scoped permissions. Do not give untrusted agents host access. Never open an internet-facing command endpoint for phone access.
+
+If a worker disappears, block it, preserve the clone, inspect the last commit and explicitly resume or release. No expiry can silently start a second writer. If a coordinator crashes, verify no process remains before clearing a stale .git/deebuff/lock directory. Inspect git status and recent history against queue.json before continuing. If integration landed before the ledger update, reconcile the recorded hash and ledger manually. Do not replay blindly. Conflict resolution belongs to the coordinator. Revert accepted mistakes with an independently reviewed corrective commit.

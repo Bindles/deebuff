@@ -1,0 +1,51 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import {execFileSync} from 'node:child_process'
+import assert from 'node:assert/strict'
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'deebuff-test-'))
+const exec=(cwd,bin,...args)=>execFileSync(bin,args,{cwd,windowsHide:true,encoding:'utf8',stdio:'pipe'}).trim()
+const git=(cwd,...args)=>exec(cwd,'git',...args)
+const run=(...args)=>exec(root,process.execPath,'dispatch.mjs',...args)
+for(const name of ['dispatch.mjs','roadmap.html','cards.json','.gitignore'])fs.copyFileSync(new URL(name,import.meta.url),path.join(root,name))
+git(root,'init','-b','main')
+function identity(dir){
+  git(dir,'config','user.name','Local test')
+  git(dir,'config','user.email','test@example.invalid')
+}
+identity(root)
+git(root,'add','.')
+git(root,'commit','-m','base')
+const a=run('claim','01','A')
+run('helper','01','H','Check one fixture')
+assert.throws(()=>run('claim','02','B'),/Two workspaces/)
+assert.throws(()=>run('helper','01','I','another'),/No helper slot/)
+run('return','01','checked')
+const b=run('claim','02','B')
+identity(a);identity(b)
+assert.throws(()=>run('claim','01','C'),/Unavailable/)
+assert.throws(()=>run('claim','03','C'),/Two workspaces/)
+assert.throws(()=>run('claim','04','C'),/Unavailable/)
+function edit(dir,name,amend=false){
+  fs.mkdirSync(path.dirname(path.join(dir,name)),{recursive:true})
+  fs.appendFileSync(path.join(dir,name),'test\n')
+  git(dir,'add','.')
+  git(dir,'commit',...(amend?['--amend']:[]),'-m','test')
+}
+edit(b,'outside.txt')
+assert.throws(()=>run('submit','02','test'),/outside assigned/)
+run('block','02','needs help')
+run('release','02','preserve rejected checkout')
+edit(a,'fixtures/artex/data')
+run('submit','01','test')
+assert.throws(()=>run('accept','01','A','ok'),/independent/)
+edit(a,'fixtures/artex/data',true)
+assert.throws(()=>run('accept','01','B','ok'),/Changed since/)
+run('revise','01','update')
+run('submit','01','evidence')
+run('accept','01','B','verified')
+assert.match(run('list'),/04 ready/)
+run('board')
+assert.match(fs.readFileSync(path.join(root,'progress.html'),'utf8'),/Coordinator snapshot/)
+assert.equal(fs.readFileSync(path.join(root,'fixtures/artex/data'),'utf8').trim().split('\n').length,2)
+console.log('PASS · claims, capacity, dependencies, scope, block, release, revision, review pin, integration and snapshot')
