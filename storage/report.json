@@ -1,0 +1,992 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-16T02:50:56.106Z",
+  "notice": "Read-only metadata inventory. No moves, deletes, uninstalls or installs were performed. File contents, credentials and personal paths are not included.",
+  "machine": {
+    "platform": "win32",
+    "arch": "x64",
+    "logicalCpus": 20,
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700KF",
+    "totalMemoryBytes": 34164097024
+  },
+  "freeDisk": {
+    "drive": "<drive>",
+    "totalBytes": 999059091456,
+    "freeBytes": 30119878656,
+    "usedBytes": 968939212800
+  },
+  "platforms": [
+    {
+      "id": "windows",
+      "observed": true,
+      "evidence": "Inventory collected on this Windows host (win32 x64, 10.0.26300)."
+    },
+    {
+      "id": "wsl-linux",
+      "observed": true,
+      "evidence": "wsl -l -v lists Ubuntu (WSL 2, Stopped). The distro was not started; Linux toolchains were not probed."
+    }
+  ],
+  "records": [
+    {
+      "id": "git-system",
+      "name": "Git",
+      "kind": "toolchain",
+      "platform": "cross-platform",
+      "capabilities": [
+        "git"
+      ],
+      "version": "2.56.0.windows.4",
+      "location": "<programfiles>/Git",
+      "measuredBytes": 360804643,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [
+        "alienware-candidate"
+      ],
+      "notes": "Standalone Windows install. Windows settings stay local.",
+      "details": {
+        "candidateReason": "Cross-platform version control; Linux package can run on the Alienware.",
+        "unverified": [
+          "Linux Git build not run on the Alienware"
+        ]
+      }
+    },
+    {
+      "id": "git-bundled",
+      "name": "Git (Freebuff Desktop bundle)",
+      "kind": "toolchain",
+      "platform": "cross-platform",
+      "capabilities": [
+        "git"
+      ],
+      "version": "2.56.0.windows.2",
+      "location": "<localappdata>/Programs/@codebufffreebuff-desktop/resources/git",
+      "measuredBytes": 381299775,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [
+        "app-bundled"
+      ],
+      "notes": "Bundled with Freebuff Desktop resources. Managed by the app; not an Alienware build candidate."
+    },
+    {
+      "id": "node-system",
+      "name": "Node.js",
+      "kind": "toolchain",
+      "platform": "cross-platform",
+      "capabilities": [
+        "node"
+      ],
+      "version": "v26.13.0",
+      "location": "<programfiles>/nodejs",
+      "measuredBytes": 112652533,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [
+        "alienware-candidate"
+      ],
+      "notes": "Includes npm 11.20.0.",
+      "details": {
+        "candidateReason": "Cross-platform JavaScript runtime; Linux build can run on the Alienware.",
+        "unverified": [
+          "Linux Node.js build and version parity not run on the Alienware"
+        ],
+        "npm": "11.20.0"
+      }
+    },
+    {
+      "id": "node-bundled",
+      "name": "Node.js (Freebuff Desktop bundle)",
+      "kind": "toolchain",
+      "platform": "cross-platform",
+      "capabilities": [
+        "node"
+      ],
+      "version": "v24.22.3",
+      "location": "<localappdata>/Programs/@codebufffreebuff-desktop/resources/node",
+      "measuredBytes": 94105139,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [
+        "app-bundled"
+      ],
+      "notes": "Bundled with Freebuff Desktop resources. Managed by the app; not an Alienware build candidate."
+    },
+    {
+      "id": "bun-bundled",
+      "name": "Bun (Freebuff Desktop bundle)",
+      "kind": "toolchain",
+      "platform": "cross-platform",
+      "capabilities": [
+        "bun"
+      ],
+      "version": "1.4.2",
+      "location": "<localappdata>/Programs/@codebufffreebuff-desktop/resources/bun",
+      "measuredBytes": 172204560,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [
+        "app-bundled"
+      ],
+      "notes": "Bundled JavaScript runtime and package manager for Freebuff Desktop. Managed by the app; not an Alienware build candidate."
+    },
+    {
+      "id": "pnpm",
+      "name": "pnpm",
+      "kind": "toolchain",
+      "platform": "cross-platform",
+      "capabilities": [
+        "pnpm"
+      ],
+      "version": "12.16.1",
+      "location": "<localappdata>/pnpm/bin",
+      "measuredBytes": 19689,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [
+        "alienware-candidate"
+      ],
+      "notes": "Package manager for Node.js. Its store is listed separately as a cache.",
+      "details": {
+        "candidateReason": "Cross-platform package manager; Linux build can run on the Alienware.",
+        "unverified": [
+          "Linux pnpm build not run on the Alienware"
+        ]
+      }
+    },
+    {
+      "id": "python-3-14-64",
+      "name": "Python",
+      "kind": "toolchain",
+      "platform": "cross-platform",
+      "capabilities": [
+        "python"
+      ],
+      "version": "3.14.7",
+      "location": "<localappdata>/Python/pythoncore-3.14-64",
+      "measuredBytes": 318443542,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [
+        "alienware-candidate"
+      ],
+      "notes": "Includes pip 26.2.1. Windows py launcher and WindowsApps aliases may point to this install.",
+      "details": {
+        "pip": "26.2.1",
+        "candidateReason": "Cross-platform language runtime; Linux build can run on the Alienware.",
+        "unverified": [
+          "Linux Python build and package set not run on the Alienware"
+        ]
+      }
+    },
+    {
+      "id": "rust",
+      "name": "Rust",
+      "kind": "toolchain",
+      "platform": "cross-platform",
+      "capabilities": [
+        "rust"
+      ],
+      "version": "1.100.1",
+      "location": "<home>/.rustup/toolchains",
+      "measuredBytes": 4700560669,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [
+        "alienware-candidate"
+      ],
+      "notes": "rustc 1.100.1, cargo 1.100.1. 4 rustup toolchains installed under <home>/.rustup/toolchains.",
+      "details": {
+        "cargo": "1.100.1",
+        "toolchains": [
+          {
+            "name": "stable",
+            "version": "1.100.1"
+          },
+          {
+            "name": "1.66.1",
+            "version": "1.66.1"
+          },
+          {
+            "name": "1.99.0",
+            "version": "1.99.0"
+          },
+          {
+            "name": "1.100",
+            "version": "1.100.1"
+          }
+        ],
+        "targets": [
+          "wasm32-unknown-unknown",
+          "x86_64-pc-windows-msvc"
+        ],
+        "rustupHome": "<home>/.rustup",
+        "cargoBin": "<home>/.cargo/bin",
+        "candidateReason": "Cross-platform toolchain; cargo can build for Linux when a Linux target and linker are installed.",
+        "unverified": [
+          "Installed toolchains are x86_64-pc-windows-msvc only; no Linux Rust target is installed in this home directory",
+          "Local linking depends on MSVC Build Tools and Windows SDK, which stay local"
+        ]
+      }
+    },
+    {
+      "id": "go-go1-27-4",
+      "name": "Go",
+      "kind": "toolchain",
+      "platform": "cross-platform",
+      "capabilities": [
+        "go"
+      ],
+      "version": "1.27.4 windows/amd64",
+      "location": "<localappdata>/Programs/GoSDK/go1.27.4/go",
+      "measuredBytes": 247362647,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [
+        "alienware-candidate"
+      ],
+      "notes": "Installed under the user profile. Build cache and module cache are listed separately.",
+      "details": {
+        "candidateReason": "Cross-platform toolchain; Go supports Linux builds.",
+        "unverified": [
+          "Linux Go build and cross-compile were not run on the Alienware"
+        ]
+      }
+    },
+    {
+      "id": "dotnet",
+      "name": ".NET SDK",
+      "kind": "sdk",
+      "platform": "cross-platform",
+      "capabilities": [
+        "dotnet"
+      ],
+      "version": "11.0.101",
+      "location": "<programfiles>/dotnet",
+      "measuredBytes": 1700849594,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [
+        "alienware-candidate"
+      ],
+      "notes": "Latest SDK 11.0.101. SDKs and runtimes are listed in details; no project build was run.",
+      "details": {
+        "sdks": [
+          "10.0.405",
+          "11.0.101"
+        ],
+        "runtimes": [
+          "Microsoft.AspNetCore.App 10.0.16",
+          "Microsoft.AspNetCore.App 11.0.1",
+          "Microsoft.NETCore.App 10.0.16",
+          "Microsoft.NETCore.App 11.0.1",
+          "Microsoft.WindowsDesktop.App 10.0.16",
+          "Microsoft.WindowsDesktop.App 11.0.1"
+        ],
+        "candidateReason": "Cross-platform SDK for console and library builds.",
+        "unverified": [
+          "Microsoft.WindowsDesktop.App runtime is Windows-only and stays local",
+          ".NET Linux build not run on the Alienware"
+        ]
+      }
+    },
+    {
+      "id": "pwsh-7",
+      "name": "PowerShell 7",
+      "kind": "tool",
+      "platform": "cross-platform",
+      "capabilities": [
+        "powershell"
+      ],
+      "version": "7.6.11",
+      "location": "<programfiles>/PowerShell/7",
+      "measuredBytes": 297270515,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [],
+      "notes": "Installed Windows build. Windows system automation stays local; Linux pwsh was not verified."
+    },
+    {
+      "id": "windows-powershell",
+      "name": "Windows PowerShell 5.1",
+      "kind": "tool",
+      "platform": "windows",
+      "capabilities": [
+        "powershell"
+      ],
+      "version": "5.1.26100.10248",
+      "location": "<windows>/System32/WindowsPowerShell/v1.0",
+      "measuredBytes": null,
+      "estimatedBytes": null,
+      "sizeMethod": "skipped",
+      "flags": [
+        "stay-local",
+        "windows-only"
+      ],
+      "notes": "Windows PowerShell Desktop is part of Windows. System component, not sized."
+    },
+    {
+      "id": "msvc",
+      "name": "MSVC Build Tools (Visual Studio 2022 Community)",
+      "kind": "toolchain",
+      "platform": "windows",
+      "capabilities": [
+        "c",
+        "c++",
+        "msvc"
+      ],
+      "version": "14.44.35207",
+      "location": "<programfiles>/Microsoft Visual Studio/2022/Community",
+      "measuredBytes": 2890305891,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [
+        "stay-local",
+        "windows-only"
+      ],
+      "notes": "Visual Studio C++ toolsets: 14.44.35207. Not on PATH without a Developer Command Prompt. Windows linking stays local.",
+      "details": {
+        "toolsets": [
+          "14.44.35207"
+        ]
+      }
+    },
+    {
+      "id": "windows-sdk",
+      "name": "Windows SDK",
+      "kind": "sdk",
+      "platform": "windows",
+      "capabilities": [
+        "windows-sdk"
+      ],
+      "version": "10.0.26100.0",
+      "location": "<programfiles(x86)>/Windows Kits/10",
+      "measuredBytes": 1789728507,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [
+        "stay-local",
+        "windows-only"
+      ],
+      "notes": "Windows SDK headers and libraries: 10.0.26100.0. Windows-only build dependency; stays local.",
+      "details": {
+        "versions": [
+          "10.0.26100.0"
+        ]
+      }
+    },
+    {
+      "id": "msys2-ucrt64",
+      "name": "MSYS2 UCRT64 toolchain",
+      "kind": "toolchain",
+      "platform": "windows",
+      "capabilities": [
+        "c",
+        "c++",
+        "python"
+      ],
+      "version": "16.2.0",
+      "location": "<drive>/msys64/ucrt64",
+      "measuredBytes": 876077051,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [
+        "stay-local",
+        "windows-only"
+      ],
+      "notes": "GCC 16.2.0 (MSYS2 UCRT64) builds native Windows binaries. Includes a second Python 3.14.10.",
+      "details": {
+        "gcc": "16.2.0",
+        "python": "3.14.10"
+      }
+    },
+    {
+      "id": "github-cli",
+      "name": "GitHub CLI",
+      "kind": "tool",
+      "platform": "cross-platform",
+      "capabilities": [
+        "github-cli"
+      ],
+      "version": "2.105.0",
+      "location": "<programfiles>/GitHub CLI",
+      "measuredBytes": 41905976,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [],
+      "notes": "Account-independent local client; no sign-in state was read."
+    },
+    {
+      "id": "winget",
+      "name": "WinGet",
+      "kind": "system",
+      "platform": "windows",
+      "capabilities": [
+        "package-manager"
+      ],
+      "version": "1.30.320",
+      "location": "<localappdata>/Microsoft/WindowsApps/winget.exe",
+      "measuredBytes": null,
+      "estimatedBytes": null,
+      "sizeMethod": "skipped",
+      "flags": [
+        "stay-local",
+        "windows-only"
+      ],
+      "notes": "Windows Package Manager app execution alias. Windows-only; not sized and not used."
+    },
+    {
+      "id": "vscode",
+      "name": "Visual Studio Code",
+      "kind": "tool",
+      "platform": "cross-platform",
+      "capabilities": [
+        "editor"
+      ],
+      "version": "1.150.0",
+      "location": "<localappdata>/Programs/Microsoft VS Code",
+      "measuredBytes": 1037299512,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [],
+      "notes": "Editor; not a build toolchain."
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "kind": "runtime",
+      "platform": "cross-platform",
+      "capabilities": [
+        "local-ai"
+      ],
+      "version": "0.40.19",
+      "location": "<localappdata>/Programs/Ollama",
+      "measuredBytes": 3533966079,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [],
+      "notes": "Local model runtime. Model weights are listed separately as a cache; no server was verified running."
+    },
+    {
+      "id": "wsl-linux",
+      "name": "WSL 2",
+      "kind": "runtime",
+      "platform": "wsl-linux",
+      "capabilities": [
+        "linux-vm",
+        "ubuntu"
+      ],
+      "version": "2",
+      "location": "<windows>/System32/wsl.exe",
+      "measuredBytes": null,
+      "estimatedBytes": null,
+      "sizeMethod": "skipped",
+      "flags": [],
+      "notes": "Distro list observed with wsl -l -v: Ubuntu (WSL 2, Stopped). The distro was not started; Linux-side toolchains were not probed. Not sized.",
+      "details": {
+        "distros": [
+          {
+            "name": "Ubuntu",
+            "state": "Stopped",
+            "version": "2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nuget-packages",
+      "name": "NuGet package cache",
+      "kind": "cache",
+      "platform": "cross-platform",
+      "capabilities": [
+        "dotnet"
+      ],
+      "version": null,
+      "location": "<home>/.nuget/packages",
+      "measuredBytes": 4852638964,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [],
+      "notes": "Downloaded NuGet packages."
+    },
+    {
+      "id": "cargo-registry",
+      "name": "Cargo registry cache",
+      "kind": "cache",
+      "platform": "cross-platform",
+      "capabilities": [
+        "rust"
+      ],
+      "version": null,
+      "location": "<home>/.cargo/registry",
+      "measuredBytes": 3676139517,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [],
+      "notes": "Downloaded crate sources and archives."
+    },
+    {
+      "id": "npm-cache",
+      "name": "npm cache",
+      "kind": "cache",
+      "platform": "cross-platform",
+      "capabilities": [
+        "node"
+      ],
+      "version": null,
+      "location": "<localappdata>/npm-cache",
+      "measuredBytes": 1686204132,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [],
+      "notes": "npm content-addressable cache."
+    },
+    {
+      "id": "bun-install-cache",
+      "name": "Bun install cache",
+      "kind": "cache",
+      "platform": "cross-platform",
+      "capabilities": [
+        "bun"
+      ],
+      "version": null,
+      "location": "<home>/.bun/install",
+      "measuredBytes": 1174613340,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [],
+      "notes": "Bun package cache."
+    },
+    {
+      "id": "go-module-cache",
+      "name": "Go module cache",
+      "kind": "cache",
+      "platform": "cross-platform",
+      "capabilities": [
+        "go"
+      ],
+      "version": null,
+      "location": "<home>/go/pkg/mod",
+      "measuredBytes": 1233480747,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [],
+      "notes": "Downloaded Go modules and checksum database."
+    },
+    {
+      "id": "gradle-caches",
+      "name": "Gradle cache",
+      "kind": "cache",
+      "platform": "cross-platform",
+      "capabilities": [],
+      "version": null,
+      "location": "<home>/.gradle/caches",
+      "measuredBytes": 3734221691,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [],
+      "notes": "No Java executable was found on PATH; the owning toolchain is unverified."
+    },
+    {
+      "id": "pnpm-store",
+      "name": "pnpm content store",
+      "kind": "cache",
+      "platform": "cross-platform",
+      "capabilities": [
+        "pnpm"
+      ],
+      "version": null,
+      "location": "<localappdata>/pnpm/store",
+      "measuredBytes": 700383917,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [],
+      "notes": "pnpm content-addressable store."
+    },
+    {
+      "id": "pip-cache",
+      "name": "pip cache",
+      "kind": "cache",
+      "platform": "cross-platform",
+      "capabilities": [
+        "python"
+      ],
+      "version": null,
+      "location": "<localappdata>/pip/cache",
+      "measuredBytes": 67349913,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [],
+      "notes": "pip HTTP and wheel cache."
+    },
+    {
+      "id": "ollama-models",
+      "name": "Ollama model weights",
+      "kind": "cache",
+      "platform": "cross-platform",
+      "capabilities": [
+        "local-ai"
+      ],
+      "version": null,
+      "location": "<home>/.ollama/models",
+      "measuredBytes": 24516804699,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [],
+      "notes": "Model weights only. Other files in the Ollama profile folder were not inspected, read or sized."
+    },
+    {
+      "id": "rustup-downloads",
+      "name": "rustup downloads",
+      "kind": "cache",
+      "platform": "cross-platform",
+      "capabilities": [
+        "rust"
+      ],
+      "version": null,
+      "location": "<home>/.rustup/downloads",
+      "measuredBytes": 0,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [],
+      "notes": "Partial rustup downloads."
+    },
+    {
+      "id": "cargo-git",
+      "name": "Cargo git cache",
+      "kind": "cache",
+      "platform": "cross-platform",
+      "capabilities": [
+        "rust"
+      ],
+      "version": null,
+      "location": "<home>/.cargo/git",
+      "measuredBytes": 9253924,
+      "estimatedBytes": null,
+      "sizeMethod": "measured",
+      "flags": [],
+      "notes": "Git dependencies fetched by Cargo."
+    },
+    {
+      "id": "go-build-cache",
+      "name": "Go build cache",
+      "kind": "cache",
+      "platform": "cross-platform",
+      "capabilities": [
+        "go"
+      ],
+      "version": null,
+      "location": "<localappdata>/go-build",
+      "measuredBytes": null,
+      "estimatedBytes": 40219726956,
+      "sizeMethod": "estimated",
+      "flags": [],
+      "notes": "Go compiler build cache.",
+      "sizeNote": "entry-cap"
+    }
+  ],
+  "summary": {
+    "freeDiskBytes": 30119878656,
+    "freeDiskTotalBytes": 999059091456,
+    "records": 32,
+    "measuredBytes": 60205947166,
+    "estimatedBytes": 40219726956,
+    "measuredRecords": 28,
+    "estimatedRecords": 1,
+    "skippedRecords": 3,
+    "byKind": {
+      "toolchain": {
+        "records": 11,
+        "measuredBytes": 10153836139,
+        "estimatedBytes": 0
+      },
+      "sdk": {
+        "records": 2,
+        "measuredBytes": 3490578101,
+        "estimatedBytes": 0
+      },
+      "tool": {
+        "records": 4,
+        "measuredBytes": 1376476003,
+        "estimatedBytes": 0
+      },
+      "system": {
+        "records": 1,
+        "measuredBytes": 0,
+        "estimatedBytes": 0
+      },
+      "runtime": {
+        "records": 2,
+        "measuredBytes": 3533966079,
+        "estimatedBytes": 0
+      },
+      "cache": {
+        "records": 12,
+        "measuredBytes": 41651090844,
+        "estimatedBytes": 40219726956
+      }
+    },
+    "duplicates": [
+      {
+        "type": "multiple-installs",
+        "capability": "c",
+        "count": 2,
+        "installs": [
+          {
+            "name": "MSVC Build Tools (Visual Studio 2022 Community)",
+            "version": "14.44.35207",
+            "location": "<programfiles>/Microsoft Visual Studio/2022/Community",
+            "appBundled": false
+          },
+          {
+            "name": "MSYS2 UCRT64 toolchain",
+            "version": "16.2.0",
+            "location": "<drive>/msys64/ucrt64",
+            "appBundled": false
+          }
+        ]
+      },
+      {
+        "type": "multiple-installs",
+        "capability": "c++",
+        "count": 2,
+        "installs": [
+          {
+            "name": "MSVC Build Tools (Visual Studio 2022 Community)",
+            "version": "14.44.35207",
+            "location": "<programfiles>/Microsoft Visual Studio/2022/Community",
+            "appBundled": false
+          },
+          {
+            "name": "MSYS2 UCRT64 toolchain",
+            "version": "16.2.0",
+            "location": "<drive>/msys64/ucrt64",
+            "appBundled": false
+          }
+        ]
+      },
+      {
+        "type": "multiple-versions",
+        "capability": "dotnet",
+        "tool": ".NET SDK",
+        "count": 2,
+        "versions": [
+          "10.0.405",
+          "11.0.101"
+        ]
+      },
+      {
+        "type": "multiple-installs",
+        "capability": "git",
+        "count": 2,
+        "installs": [
+          {
+            "name": "Git",
+            "version": "2.56.0.windows.4",
+            "location": "<programfiles>/Git",
+            "appBundled": false
+          },
+          {
+            "name": "Git (Freebuff Desktop bundle)",
+            "version": "2.56.0.windows.2",
+            "location": "<localappdata>/Programs/@codebufffreebuff-desktop/resources/git",
+            "appBundled": true
+          }
+        ]
+      },
+      {
+        "type": "multiple-installs",
+        "capability": "node",
+        "count": 2,
+        "installs": [
+          {
+            "name": "Node.js",
+            "version": "v26.13.0",
+            "location": "<programfiles>/nodejs",
+            "appBundled": false
+          },
+          {
+            "name": "Node.js (Freebuff Desktop bundle)",
+            "version": "v24.22.3",
+            "location": "<localappdata>/Programs/@codebufffreebuff-desktop/resources/node",
+            "appBundled": true
+          }
+        ]
+      },
+      {
+        "type": "multiple-installs",
+        "capability": "python",
+        "count": 2,
+        "installs": [
+          {
+            "name": "Python",
+            "version": "3.14.7",
+            "location": "<localappdata>/Python/pythoncore-3.14-64",
+            "appBundled": false
+          },
+          {
+            "name": "MSYS2 UCRT64 toolchain",
+            "version": "3.14.10",
+            "location": "<drive>/msys64/ucrt64",
+            "appBundled": false
+          }
+        ]
+      },
+      {
+        "type": "multiple-versions",
+        "capability": "rust",
+        "tool": "Rust",
+        "count": 4,
+        "versions": [
+          "stable -> 1.100.1",
+          "1.66.1 -> 1.66.1",
+          "1.99.0 -> 1.99.0",
+          "1.100 -> 1.100.1"
+        ]
+      }
+    ],
+    "alienwareCandidates": [
+      {
+        "name": "Git",
+        "version": "2.56.0.windows.4",
+        "capabilities": [
+          "git"
+        ],
+        "location": "<programfiles>/Git",
+        "reason": "Cross-platform version control; Linux package can run on the Alienware.",
+        "unverified": [
+          "Linux Git build not run on the Alienware"
+        ]
+      },
+      {
+        "name": "Node.js",
+        "version": "v26.13.0",
+        "capabilities": [
+          "node"
+        ],
+        "location": "<programfiles>/nodejs",
+        "reason": "Cross-platform JavaScript runtime; Linux build can run on the Alienware.",
+        "unverified": [
+          "Linux Node.js build and version parity not run on the Alienware"
+        ]
+      },
+      {
+        "name": "pnpm",
+        "version": "12.16.1",
+        "capabilities": [
+          "pnpm"
+        ],
+        "location": "<localappdata>/pnpm/bin",
+        "reason": "Cross-platform package manager; Linux build can run on the Alienware.",
+        "unverified": [
+          "Linux pnpm build not run on the Alienware"
+        ]
+      },
+      {
+        "name": "Python",
+        "version": "3.14.7",
+        "capabilities": [
+          "python"
+        ],
+        "location": "<localappdata>/Python/pythoncore-3.14-64",
+        "reason": "Cross-platform language runtime; Linux build can run on the Alienware.",
+        "unverified": [
+          "Linux Python build and package set not run on the Alienware"
+        ]
+      },
+      {
+        "name": "Rust",
+        "version": "1.100.1",
+        "capabilities": [
+          "rust"
+        ],
+        "location": "<home>/.rustup/toolchains",
+        "reason": "Cross-platform toolchain; cargo can build for Linux when a Linux target and linker are installed.",
+        "unverified": [
+          "Installed toolchains are x86_64-pc-windows-msvc only; no Linux Rust target is installed in this home directory",
+          "Local linking depends on MSVC Build Tools and Windows SDK, which stay local"
+        ]
+      },
+      {
+        "name": "Go",
+        "version": "1.27.4 windows/amd64",
+        "capabilities": [
+          "go"
+        ],
+        "location": "<localappdata>/Programs/GoSDK/go1.27.4/go",
+        "reason": "Cross-platform toolchain; Go supports Linux builds.",
+        "unverified": [
+          "Linux Go build and cross-compile were not run on the Alienware"
+        ]
+      },
+      {
+        "name": ".NET SDK",
+        "version": "11.0.101",
+        "capabilities": [
+          "dotnet"
+        ],
+        "location": "<programfiles>/dotnet",
+        "reason": "Cross-platform SDK for console and library builds.",
+        "unverified": [
+          "Microsoft.WindowsDesktop.App runtime is Windows-only and stays local",
+          ".NET Linux build not run on the Alienware"
+        ]
+      }
+    ],
+    "stayLocal": [
+      {
+        "name": "Windows PowerShell 5.1",
+        "version": "5.1.26100.10248",
+        "reason": "Windows PowerShell Desktop is part of Windows. System component, not sized."
+      },
+      {
+        "name": "MSVC Build Tools (Visual Studio 2022 Community)",
+        "version": "14.44.35207",
+        "reason": "Visual Studio C++ toolsets: 14.44.35207. Not on PATH without a Developer Command Prompt. Windows linking stays local."
+      },
+      {
+        "name": "Windows SDK",
+        "version": "10.0.26100.0",
+        "reason": "Windows SDK headers and libraries: 10.0.26100.0. Windows-only build dependency; stays local."
+      },
+      {
+        "name": "MSYS2 UCRT64 toolchain",
+        "version": "16.2.0",
+        "reason": "GCC 16.2.0 (MSYS2 UCRT64) builds native Windows binaries. Includes a second Python 3.14.10."
+      },
+      {
+        "name": "WinGet",
+        "version": "1.30.320",
+        "reason": "Windows Package Manager app execution alias. Windows-only; not sized and not used."
+      }
+    ],
+    "unverifiedDependencies": [
+      "No Linux build was run on the Alienware. WSL 2 Ubuntu is present on this PC but was Stopped and was not started or inspected.",
+      "Linux Git build not run on the Alienware",
+      "Linux Node.js build and version parity not run on the Alienware",
+      "Linux pnpm build not run on the Alienware",
+      "Linux Python build and package set not run on the Alienware",
+      "Installed toolchains are x86_64-pc-windows-msvc only; no Linux Rust target is installed in this home directory",
+      "Local linking depends on MSVC Build Tools and Windows SDK, which stay local",
+      "Linux Go build and cross-compile were not run on the Alienware",
+      "Microsoft.WindowsDesktop.App runtime is Windows-only and stays local",
+      ".NET Linux build not run on the Alienware",
+      "Rust toolchains installed: stable (1.100.1), 1.66.1 (1.66.1), 1.99.0 (1.99.0), 1.100 (1.100.1). No Linux Rust target was observed (targets: wasm32-unknown-unknown, x86_64-pc-windows-msvc).",
+      "Gradle cache exists without a detectable java executable; its owner and safe reuse are unverified. Do not delete without a separate decision.",
+      "Go build cache is an estimated lower bound: the walk stopped at its cap (entry-cap).",
+      "PowerShell 7.6.11 is installed as a Windows build; Linux pwsh behavior on the Alienware was not checked.",
+      "winget is Windows-only and stays local.",
+      "Ollama version is the client version; no running Ollama server was verified.",
+      "Freebuff Desktop bundled Git, Node.js and Bun are app-managed copies. They are listed as duplicates and are not Alienware build candidates."
+    ]
+  },
+  "limits": {
+    "probeTimeoutMs": 8000,
+    "maxEntriesPerFolder": 200000,
+    "maxMsPerFolder": 9000,
+    "totalSizingBudgetMs": 60000,
+    "sizedFolders": 29
+  },
+  "errors": []
+}
