@@ -25,6 +25,7 @@ try{
   assert.match((await call('brief')).content[0].text,/DB-01 active/)
   assert.ok((await call('submit','missing commit')).isError)
   await call('report','Need decision');assert.match(run('brief','01'),/Need decision/)
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root,'.git/deebuff/queue.json'))).jobs['01'].channel,'MCP bridge')
   run('reply','01','Use synthetic data')
   assert.match((await call('brief')).content[0].text,/Use synthetic data/)
   await call('block','Test wait');assert.match(run('list'),/01 blocked/)

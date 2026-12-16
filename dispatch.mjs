@@ -49,13 +49,13 @@ function run(){
   }
   if(cmd==='board'){
     const template=fs.readFileSync(file('roadmap.html'),'utf8')
-    const state=Object.fromEntries(Object.entries(jobs).map(([k,j])=>[k,{status:j.status[0].toUpperCase()+j.status.slice(1),note:[j.owner,j.note,j.sha].filter(Boolean).join(' · ')}]))
+    const state=Object.fromEntries(Object.entries(jobs).map(([k,j])=>[k,{status:j.status[0].toUpperCase()+j.status.slice(1),note:[j.owner,j.channel,j.note,j.sha,j.verification].filter(Boolean).join(' · ')}]))
     const snapshot=template.replace(/const cards=\[[\s\S]*?\];/,()=> 'const cards='+JSON.stringify(cards).replaceAll('<','\\u003c')+';')
       .replace('application/json">{}</script>',()=> 'application/json">'+JSON.stringify({id:randomUUID(),state}).replaceAll('<','\\u003c')+'</script>')
       .replace('Planning sandbox','Coordinator snapshot · '+new Date().toLocaleString()).replace('Astra week\';','All cards\';')
 
       .replace("view='Astra week'","view='All cards'")
-      .replace('select.onchange=','select.disabled=true;note.readOnly=true;select.onchange=')
+      .replace('select.onchange=',"if(state[id]?.note){const info=document.createElement('p');info.textContent=state[id].note.split(' · ').slice(0,2).join(' · ');a.querySelector('small').after(info)}select.disabled=true;note.readOnly=true;select.onchange=")
       .replace('Status changes here are private what-if notes. Only coordinator claims assign work.','Read only · Refresh with node dispatch.mjs board.')
     fs.writeFileSync(file('progress.html'),snapshot)
     return
@@ -130,6 +130,9 @@ function run(){
         Object.assign(job,{status:'done',reviewer:arg,verification:reason,integrated:main('rev-parse','HEAD')})
       }
     }else throw Error('Unknown action')
+  }
+  if(jobs[id] && ['submit','report','block'].includes(cmd)){
+    jobs[id].channel=process.env.DEEBUFF_ASSIGNMENT?'MCP bridge':'Direct CLI'
   }
   db.events.push({at:new Date().toISOString(),cmd,id,arg,reason,job:jobs[id]||job})
   fs.writeFileSync(record+'.tmp',JSON.stringify(db,null,2))
