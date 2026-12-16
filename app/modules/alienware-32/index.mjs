@@ -1,0 +1,1 @@
+export function projectLane(project){if(!project)return"Recent";if(project.blocked)return"Needs input";if(project.review)return"Review";if(project.running)return"Active";if(project.queued)return"Queued";if(project.stale)return"Stalled";return"Recent"}
