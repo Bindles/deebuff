@@ -13,7 +13,7 @@ function Measure-DeckSnapshot {
         if($id -gt 0){$index[$id]=$row}
     }
     foreach($id in $index.Keys){
-        if(([string]$index[$id].ExecutablePath).StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase)){
+        if($index[$id].ExecutablePath -eq "$HOME\.config\manicode\freebuff.exe" -or ([string]$index[$id].ExecutablePath).StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase)){
             $owners[$id]="CLI"
             continue
         }

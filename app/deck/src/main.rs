@@ -1,6 +1,6 @@
 #![windows_subsystem = "windows"]
 use std::{
-    cell::Cell,
+    cell::{Cell, RefCell},
     mem::{size_of, zeroed},
     ptr::{null, null_mut},
     time::Instant,
@@ -11,6 +11,7 @@ use windows_sys::Win32::{
     System::Threading::*,
     UI::{HiDpi::*, WindowsAndMessaging::*},
 };
+mod launch;
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(Some(0)).collect()
 }
@@ -148,10 +149,12 @@ impl Page {
         true
     }
 }
-const NAMES: [&str; 4] = ["Profile A", "Profile B", "Profile C", "Profile D"];
+
 const COLORS: [u32; 4] = [0xaceda1, 0xffb57f, 0xfa9fd9, 0x72bdff];
 struct Deck {
-    pages: Vec<Page>,
+    pages: RefCell<Vec<Page>>,
+    cli: bool,
+    pending: RefCell<Vec<launch::Pending>>,
     selected: Cell<usize>,
     tiles: Cell<bool>,
 }
@@ -189,6 +192,41 @@ unsafe fn label(dc: HDC, mut r: RECT, text: &str, c: u32) {
     );
 }
 impl Deck {
+    unsafe fn home(&self) -> bool {
+        !self
+            .pages
+            .borrow()
+            .iter()
+            .any(|p| p.live() && (self.tiles.get() || self.selected.get() == p.slot))
+    }
+    unsafe fn cards(&self, h: HWND) -> [(RECT, String); 7] {
+        let r = bounds(h);
+        let x = r.right / 2 - 344;
+        let y = (r.bottom + bar(h)) / 2 - 46;
+        std::array::from_fn(|i| {
+            if i < 4 {
+                (
+                    rect(x + 172 * i as i32, y, 160, 88),
+                    format!(
+                        "{}    {}",
+                        (65 + i as u8) as char,
+                        if self.pending.borrow().iter().any(|p| p.slot == i) {
+                            "Opening…"
+                        } else if self.cli {
+                            "Sign in"
+                        } else {
+                            "Open"
+                        }
+                    ),
+                )
+            } else {
+                (
+                    rect(x + (i as i32 - 4) * 228, y + 124, 220, 46),
+                    ["Studio   ↗", "Memory   ↗", "Projects   ↗"][i - 4].to_owned(),
+                )
+            }
+        })
+    }
     unsafe fn layout(&self, h: HWND) {
         let r = bounds(h);
         let top = bar(h);
@@ -196,7 +234,7 @@ impl Deck {
             return;
         }
         let n = if self.tiles.get() {
-            self.pages.iter().filter(|p| p.live()).count() as i32
+            self.pages.borrow().iter().filter(|p| p.live()).count() as i32
         } else {
             1
         };
@@ -216,7 +254,7 @@ impl Deck {
                 );
             }
         };
-        for p in &self.pages {
+        for p in self.pages.borrow().iter() {
             let show = (self.tiles.get() || self.selected.get() == p.slot) && p.live();
             if !show {
                 if p.visible.replace(false) {
@@ -272,7 +310,7 @@ impl Deck {
             i += 1;
         }
         if batch.is_null() || EndDeferWindowPos(batch) == 0 {
-            for p in &self.pages {
+            for p in self.pages.borrow().iter() {
                 ShowWindow(p.frame, if p.visible.get() { SW_SHOWNA } else { SW_HIDE });
             }
         }
@@ -303,12 +341,21 @@ impl Deck {
         );
         let old = SelectObject(dc, f);
         SetBkMode(dc, TRANSPARENT as i32);
-        label(dc, rect(0, 0, 128, bh), "✦  Deebuff", 0xfff5ec);
+        label(
+            dc,
+            rect(0, 0, 128, bh),
+            if self.cli { "✦  CLI" } else { "✦  Desktop" },
+            0xfff5ec,
+        );
         for slot in 0..4 {
             let x = 128 + slot as i32 * tw;
-            let active = self.pages.iter().any(|p| p.slot == slot && p.live());
+            let active = self
+                .pages
+                .borrow()
+                .iter()
+                .any(|p| p.slot == slot && p.live());
             let chosen = active && (self.tiles.get() || self.selected.get() == slot);
-            let ink = if active { COLORS[slot] } else { 0x776e6a };
+            let ink = COLORS[slot];
             fill(
                 dc,
                 rect(x + 3, 7, tw - 6, bh - 14),
@@ -317,7 +364,13 @@ impl Deck {
             if chosen {
                 fill(dc, rect(x + 4, bh - 9, tw - 8, 2), ink)
             }
-            let name = if active { NAMES[slot] } else { "Empty" };
+            let name = if active {
+                "Live"
+            } else if self.pending.borrow().iter().any(|p| p.slot == slot) {
+                "Opening…"
+            } else {
+                "＋ Open"
+            };
             label(
                 dc,
                 rect(x + 4, 0, tw - 8, bh),
@@ -332,17 +385,37 @@ impl Deck {
             if self.tiles.get() { 0xaceda1 } else { 0xfff5ec },
         );
         label(dc, rect(r.right - 94, 0, 90, bh), "Detach", 0xc7bfb9);
-        if !self
-            .pages
-            .iter()
-            .any(|p| p.live() && (self.tiles.get() || self.selected.get() == p.slot))
-        {
+        if self.home() {
+            let cards = self.cards(h);
+            let y = cards[0].0.top;
             label(
                 dc,
-                rect(0, bh, r.right, r.bottom - bh),
-                "Window closed. Select another account or detach.",
+                rect(0, y - 118, r.right, 34),
+                if self.cli {
+                    "D E E B U F F    /    C L I"
+                } else {
+                    "D E E B U F F    /    D E S K T O P"
+                },
+                0xaceda1,
+            );
+            label(
+                dc,
+                rect(0, y - 77, r.right, 48),
+                if self.cli {
+                    "Sign in below once. Use the tabs above to open a session. Right-click an idle tab to sign in."
+                } else {
+                    "Open only the profiles you need. Use Tile to see them together."
+                },
                 0xfff5ec,
-            )
+            );
+            for (i, (area, title)) in cards.iter().enumerate() {
+                fill(dc, *area, if i < 4 { 0x342a26 } else { 0x251e1b });
+                let ink = if i < 4 { COLORS[i] } else { 0xc7bfb9 };
+                if i < 4 {
+                    fill(dc, rect(area.left, area.top, 160, 3), ink);
+                }
+                label(dc, *area, title, ink)
+            }
         }
         SelectObject(dc, old);
         DeleteObject(f);
@@ -362,15 +435,84 @@ unsafe extern "system" fn handler(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRES
                 deck.layout(h);
                 return 0;
             }
+            WM_TIMER if w == 71 => {
+                deck.check(h);
+                return 0;
+            }
+            WM_TIMER if w == 72 => {
+                let dead = deck.pages.borrow().iter().any(|p| !p.live());
+                if dead {
+                    let old = deck.pages.take();
+                    let mut live = vec![];
+                    for p in old {
+                        if p.live() {
+                            live.push(p)
+                        } else {
+                            DestroyWindow(p.frame);
+                        }
+                    }
+                    if !live.iter().any(|p| p.slot == deck.selected.get()) {
+                        if let Some(p) = live.first() {
+                            deck.selected.set(p.slot)
+                        }
+                    }
+                    deck.pages.replace(live);
+                    deck.layout(h);
+                }
+                return 0;
+            }
             WM_PAINT => {
                 deck.paint(h);
                 return 0;
             }
             WM_ERASEBKGND => return 1,
-            WM_LBUTTONDOWN => {
+            WM_LBUTTONDOWN | WM_RBUTTONDOWN => {
                 let x = (l as i16) as i32;
                 let y = ((l >> 16) as i16) as i32;
                 let right = bounds(h).right;
+                if m == WM_RBUTTONDOWN {
+                    if deck.cli && y >= 0 && y < bar(h) && x >= 128 {
+                        let slot = ((x - 128) / tabwidth(h)) as usize;
+                        if slot < 4
+                            && !deck
+                                .pages
+                                .borrow()
+                                .iter()
+                                .any(|p| p.slot == slot && p.live())
+                        {
+                            deck.launch(h, slot, true)
+                        }
+                    }
+                    return 0;
+                }
+                if y >= bar(h) && deck.home() {
+                    for (i, (a, _)) in deck.cards(h).iter().enumerate() {
+                        if x >= a.left && x < a.right && y >= a.top && y < a.bottom {
+                            if i < 4 {
+                                deck.launch(h, i, deck.cli)
+                            } else if i == 6 {
+                                let _ = std::process::Command::new("explorer.exe")
+                                    .arg(r"C:\project\freebuff\local")
+                                    .spawn();
+                            } else {
+                                use std::os::windows::process::CommandExt;
+                                let _ = std::process::Command::new("cmd.exe")
+                                    .creation_flags(CREATE_NO_WINDOW)
+                                    .args([
+                                        "/d",
+                                        "/c",
+                                        if i == 4 {
+                                            "Start Studio.cmd"
+                                        } else {
+                                            r"app\measure\Compare.cmd"
+                                        },
+                                    ])
+                                    .spawn();
+                            }
+                        }
+                    }
+                    return 0;
+                }
                 if y < bar(h) && y >= 0 {
                     if x >= right - 94 {
                         PostMessageW(h, WM_CLOSE, 0, 0);
@@ -379,10 +521,18 @@ unsafe extern "system" fn handler(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRES
                         deck.layout(h);
                     } else if x >= 128 {
                         let slot = ((x - 128) / tabwidth(h)) as usize;
-                        if deck.pages.iter().any(|p| p.slot == slot && p.live()) {
+                        if slot < 4
+                            && deck
+                                .pages
+                                .borrow()
+                                .iter()
+                                .any(|p| p.slot == slot && p.live())
+                        {
                             deck.tiles.set(false);
                             deck.selected.set(slot);
                             deck.layout(h);
+                        } else if slot < 4 {
+                            deck.launch(h, slot, false)
                         }
                     }
                 }
@@ -390,7 +540,7 @@ unsafe extern "system" fn handler(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRES
             }
             WM_CLOSE | WM_QUERYENDSESSION => {
                 let mut ok = true;
-                for p in &deck.pages {
+                for p in deck.pages.borrow().iter() {
                     ok &= p.restore();
                 }
                 if !ok {
@@ -422,6 +572,7 @@ fn main() {
     unsafe {
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let args: Vec<_> = std::env::args().skip(1).collect();
+        let cli = args.iter().any(|a| a == "--cli");
         let test = args.iter().any(|a| a == "--self-test");
         if !test {
             for arg in &args {
@@ -438,6 +589,8 @@ fn main() {
         }
         let class = wide(if test {
             "DeebuffTestHost"
+        } else if cli {
+            "DeebuffCliHost"
         } else {
             "DeebuffAccountHost"
         });
@@ -457,7 +610,12 @@ fn main() {
         let host = CreateWindowExW(
             0,
             class.as_ptr(),
-            wide("Deebuff  ·  Workspaces").as_ptr(),
+            wide(if cli {
+                "Deebuff  ·  CLI   /   C:\\project\\freebuff\\local"
+            } else {
+                "Deebuff  ·  Desktop"
+            })
+            .as_ptr(),
             WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
@@ -516,38 +674,34 @@ fn main() {
                 }
             }
         }
-        if pages.is_empty() {
-            MessageBoxW(
-                null_mut(),
-                wide("No compatible Freebuff windows found. Open Desktop first.").as_ptr(),
-                wide("Deebuff").as_ptr(),
-                MB_OK,
-            );
-            return;
-        }
         let deck = Box::new(Deck {
-            selected: Cell::new(pages[0].slot),
+            selected: Cell::new(pages.first().map_or(0, |p| p.slot)),
             tiles: Cell::new(false),
-            pages,
+            pages: RefCell::new(pages),
+            cli,
+            pending: RefCell::new(vec![]),
         });
         SetWindowLongPtrW(host, GWLP_USERDATA, (&*deck as *const Deck) as isize);
         ShowWindow(host, SW_SHOWMAXIMIZED);
+        if !test {
+            SetTimer(host, 72, 1100, None);
+        }
         deck.layout(host);
         if test {
             let start = Instant::now();
             for i in 0..100 {
                 deck.selected.set(i % 4);
                 deck.layout(host);
-                assert!(IsWindowVisible(deck.pages[i % 4].h) != 0)
+                assert!(IsWindowVisible(deck.pages.borrow()[i % 4].h) != 0)
             }
             let elapsed = start.elapsed();
             deck.tiles.set(true);
             deck.layout(host);
-            for p in &deck.pages {
+            for p in deck.pages.borrow().iter() {
                 assert!(IsWindowVisible(p.h) != 0)
             }
             SendMessageW(host, WM_CLOSE, 0, 0);
-            for p in &deck.pages {
+            for p in deck.pages.borrow().iter() {
                 assert!(IsWindow(p.h) != 0 && GetParent(p.h).is_null());
                 assert_eq!(IsIconic(p.h) != 0, p.slot == 1);
                 let mut after: WINDOWPLACEMENT = zeroed();
@@ -571,7 +725,7 @@ fn main() {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
-        for p in &deck.pages {
+        for p in deck.pages.borrow().iter() {
             p.restore();
         }
     }
