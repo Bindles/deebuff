@@ -16,9 +16,11 @@ fn path(var: &str) -> io::Result<PathBuf> {
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, var.to_owned()))
 }
 const ROOT: &str = r"C:\project\freebuff\local";
+fn invalid() -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidInput, "Pick a local project folder again.")
+}
 fn inside(root: &Path, selected: &Path) -> io::Result<PathBuf> {
-    let invalid = || io::Error::new(io::ErrorKind::InvalidInput, "Pick a local project folder again.");
-    if !selected.is_dir() {
+    if !selected.is_absolute() || !selected.is_dir() {
         return Err(invalid());
     }
     let root = root.canonicalize()?;
@@ -40,7 +42,7 @@ fn choose(local: &Path, root: &Path) -> io::Result<PathBuf> {
     if !file.exists() {
         return inside(root, root);
     }
-    let raw = std::fs::read_to_string(file)?;
+    let raw = std::fs::read_to_string(file).map_err(|_| invalid())?;
     let raw = raw.trim();
     inside(root, if raw.is_empty() { root } else { Path::new(raw) })
 }
@@ -197,7 +199,6 @@ fn workspace_fixture() {
     assert_eq!(choose(&local, &root).unwrap(), root);
     std::fs::write(&saved, format!("{}\r\n", child.display())).unwrap();
     assert_eq!(choose(&local, &root).unwrap(), child);
-    assert_eq!(choose(&local, &root).unwrap(), inside(&root, &child).unwrap());
     std::fs::write(&saved, " \n").unwrap();
     assert_eq!(choose(&local, &root).unwrap(), root);
     for bad in [deep.clone(), outside.clone(), root.join("missing"), root.join("note.txt")] {
@@ -205,6 +206,11 @@ fn workspace_fixture() {
         std::fs::write(&saved, bad.display().to_string()).unwrap();
         assert!(choose(&local, &root).is_err());
     }
+    assert!(inside(&root, Path::new("Alpha")).is_err());
+    std::fs::write(&saved, "Alpha").unwrap();
+    assert!(choose(&local, &root).is_err());
+    std::fs::write(&saved, [0xff, 0xfe]).unwrap();
+    assert_eq!(choose(&local, &root).unwrap_err().to_string(), invalid().to_string());
     let upper = PathBuf::from(child.to_string_lossy().to_uppercase());
     assert_eq!(inside(&root, &upper).unwrap(), upper);
     let _ = std::fs::remove_dir_all(&base);

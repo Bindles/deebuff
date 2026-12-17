@@ -30,12 +30,30 @@ fn repo_script(name: &str) -> std::path::PathBuf {
         })
         .unwrap_or_else(|| script.to_owned())
 }
+fn run_script(script: &std::path::Path) -> std::io::Result<std::process::Child> {
+    use std::os::windows::process::CommandExt;
+    std::process::Command::new("cmd.exe")
+        .creation_flags(CREATE_NO_WINDOW)
+        .arg("/d")
+        .arg("/c")
+        .raw_arg(format!("call \"{}\"", script.display()))
+        .spawn()
+}
 #[test]
 fn script_fixture() {
     let picker = repo_script(r"app\picker\Projects.cmd");
     assert!(picker.is_absolute());
     assert!(picker.is_file());
     assert!(repo_script("C:\\none\\script.cmd").is_absolute());
+    let base = std::env::temp_dir().join(format!("deebuff & cmd {}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let probe = base.join("probe.cmd");
+    std::fs::write(&probe, "@echo off\r\necho ok> \"%~dp0out.txt\"\r\n").unwrap();
+    let status = run_script(&probe).unwrap().wait().unwrap();
+    assert!(status.success());
+    assert_eq!(std::fs::read_to_string(base.join("out.txt")).unwrap().trim(), "ok");
+    let _ = std::fs::remove_dir_all(&base);
 }
 fn rect(x: i32, y: i32, w: i32, h: i32) -> RECT {
     RECT {
@@ -517,17 +535,12 @@ unsafe extern "system" fn handler(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRES
                             if i < 4 {
                                 deck.launch(h, i, deck.cli)
                             } else {
-                                use std::os::windows::process::CommandExt;
                                 let script = match i {
                                     4 => "Start Studio.cmd",
                                     5 => r"app\measure\Compare.cmd",
                                     _ => r"app\picker\Projects.cmd",
                                 };
-                                let _ = std::process::Command::new("cmd.exe")
-                                    .creation_flags(CREATE_NO_WINDOW)
-                                    .args(["/d", "/c"])
-                                    .arg(repo_script(script))
-                                    .spawn();
+                                let _ = run_script(&repo_script(script));
                             }
                         }
                     }

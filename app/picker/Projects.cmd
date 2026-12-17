@@ -1,3 +1,3 @@
 @echo off
-powershell.exe -NoProfile -STA -File "%~dp0Projects.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File "%~dp0Projects.ps1"
 if errorlevel 1 pause
