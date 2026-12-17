@@ -15,6 +15,28 @@ mod launch;
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(Some(0)).collect()
 }
+fn repo_script(name: &str) -> std::path::PathBuf {
+    let script = std::path::Path::new(name);
+    if script.is_absolute() {
+        return script.to_owned();
+    }
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| {
+            exe.ancestors()
+                .skip(1)
+                .find(|dir| dir.join("Start Deebuff.cmd").is_file())
+                .map(|dir| dir.join(script))
+        })
+        .unwrap_or_else(|| script.to_owned())
+}
+#[test]
+fn script_fixture() {
+    let picker = repo_script(r"app\picker\Projects.cmd");
+    assert!(picker.is_absolute());
+    assert!(picker.is_file());
+    assert!(repo_script("C:\\none\\script.cmd").is_absolute());
+}
 fn rect(x: i32, y: i32, w: i32, h: i32) -> RECT {
     RECT {
         left: x,
@@ -431,6 +453,10 @@ unsafe extern "system" fn handler(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRES
     }
     if let Some(deck) = state.as_ref() {
         match m {
+            WM_APP if deck.cli => {
+                launch::title(h);
+                return 0;
+            }
             WM_SIZE if w != SIZE_MINIMIZED as usize => {
                 deck.layout(h);
                 return 0;
@@ -490,23 +516,17 @@ unsafe extern "system" fn handler(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRES
                         if x >= a.left && x < a.right && y >= a.top && y < a.bottom {
                             if i < 4 {
                                 deck.launch(h, i, deck.cli)
-                            } else if i == 6 {
-                                let _ = std::process::Command::new("explorer.exe")
-                                    .arg(r"C:\project\freebuff\local")
-                                    .spawn();
                             } else {
                                 use std::os::windows::process::CommandExt;
+                                let script = match i {
+                                    4 => "Start Studio.cmd",
+                                    5 => r"app\measure\Compare.cmd",
+                                    _ => r"app\picker\Projects.cmd",
+                                };
                                 let _ = std::process::Command::new("cmd.exe")
                                     .creation_flags(CREATE_NO_WINDOW)
-                                    .args([
-                                        "/d",
-                                        "/c",
-                                        if i == 4 {
-                                            "Start Studio.cmd"
-                                        } else {
-                                            r"app\measure\Compare.cmd"
-                                        },
-                                    ])
+                                    .args(["/d", "/c"])
+                                    .arg(repo_script(script))
                                     .spawn();
                             }
                         }
@@ -596,6 +616,9 @@ fn main() {
         });
         let other = FindWindowW(class.as_ptr(), null());
         if !other.is_null() {
+            if cli {
+                PostMessageW(other, WM_APP, 0, 0);
+            }
             ShowWindow(other, SW_RESTORE);
             SetForegroundWindow(other);
             return;
@@ -682,6 +705,9 @@ fn main() {
             pending: RefCell::new(vec![]),
         });
         SetWindowLongPtrW(host, GWLP_USERDATA, (&*deck as *const Deck) as isize);
+        if cli {
+            launch::title(host);
+        }
         ShowWindow(host, SW_SHOWMAXIMIZED);
         if !test {
             SetTimer(host, 72, 1100, None);

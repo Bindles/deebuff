@@ -6,6 +6,8 @@
     "test": "node dispatch.test.mjs && node bridge.test.mjs && node app/server.test.mjs && node app/projects.test.mjs && node app/workspace.test.mjs && node app/backup.test.mjs && node app/modules.test.mjs && node app/updates.test.mjs && node app/builds.test.mjs && node app/pulse.test.mjs && node fixtures/weekend/validate.mjs && node inventory/test.mjs",
     "test:devices": "node app/pair/linux.test.mjs && node app/pair/test.mjs && node app/project-client.test.mjs",
     "test:studio": "node app/studio/test.mjs",
+    "test:deck": "cargo test --release --locked --manifest-path app/deck/Cargo.toml",
+    "test:picker": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File app/picker/test.ps1",
     "start:multi": "node app/server.mjs",
     "start": "node app/studio/server.mjs"
   },

@@ -2,7 +2,7 @@ use super::*;
 
 use std::{
     io,
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::{Child, Command},
 };
 pub(super) struct Pending {
@@ -15,11 +15,59 @@ fn path(var: &str) -> io::Result<PathBuf> {
         .map(PathBuf::from)
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, var.to_owned()))
 }
+const ROOT: &str = r"C:\project\freebuff\local";
+fn inside(root: &Path, selected: &Path) -> io::Result<PathBuf> {
+    let invalid = || io::Error::new(io::ErrorKind::InvalidInput, "Pick a local project folder again.");
+    if !selected.is_dir() {
+        return Err(invalid());
+    }
+    let root = root.canonicalize()?;
+    let target = selected.canonicalize().map_err(|_| invalid())?;
+    if target == root || target.parent() == Some(root.as_path()) {
+        Ok(selected.to_owned())
+    } else {
+        Err(invalid())
+    }
+}
+fn workspace(selected: &Path) -> io::Result<PathBuf> {
+    let root = PathBuf::from(ROOT);
+    std::fs::create_dir_all(&root)?;
+    inside(&root, selected)
+}
+fn choose(local: &Path, root: &Path) -> io::Result<PathBuf> {
+    std::fs::create_dir_all(root)?;
+    let file = local.join(r"Deebuff\cli\selected.txt");
+    if !file.exists() {
+        return inside(root, root);
+    }
+    let raw = std::fs::read_to_string(file)?;
+    let raw = raw.trim();
+    inside(root, if raw.is_empty() { root } else { Path::new(raw) })
+}
+pub(super) fn selection() -> io::Result<PathBuf> {
+    choose(&path("LOCALAPPDATA")?, Path::new(ROOT))
+}
+pub(super) unsafe fn title(h: HWND) {
+    let name = selection()
+        .map(|p| p.display().to_string())
+        .unwrap_or_else(|_| "Pick a project again".to_owned());
+    SetWindowTextW(
+        h,
+        wide(&format!(
+            "Deebuff  ·  CLI   /   New sessions   →   {}",
+            name
+        ))
+        .as_ptr(),
+    );
+}
 fn open(cli: bool, slot: usize, login: bool) -> io::Result<Process> {
     let letter = ["A", "B", "C", "D"][slot];
     let local = path("LOCALAPPDATA")?;
-    let root = PathBuf::from(r"C:\project\freebuff\local");
-    std::fs::create_dir_all(&root)?;
+    let root = if cli {
+        selection()?
+    } else {
+        workspace(std::path::Path::new(ROOT))?
+    };
     if cli {
         let dir = local.join(r"Deebuff\cli\profiles").join(letter);
         std::fs::create_dir_all(&dir)?;
@@ -129,6 +177,37 @@ impl Deck {
             MessageBoxW(h,wide("Could not dock this window. Check whether the profile is already running separately.").as_ptr(),wide("Deebuff").as_ptr(),MB_OK);
         }
     }
+}
+#[test]
+fn workspace_fixture() {
+    let base = std::env::temp_dir().join(format!("deebuff-workspace-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let root = base.join("local");
+    let child = root.join("Alpha");
+    let deep = child.join("Deep");
+    let outside = base.join("Outside");
+    let local = base.join("appdata");
+    std::fs::create_dir_all(&deep).unwrap();
+    std::fs::create_dir_all(&outside).unwrap();
+    std::fs::create_dir_all(local.join(r"Deebuff\cli")).unwrap();
+    std::fs::write(root.join("note.txt"), "x").unwrap();
+    let saved = local.join(r"Deebuff\cli\selected.txt");
+    assert_eq!(inside(&root, &root).unwrap(), root);
+    assert_eq!(inside(&root, &child).unwrap(), child);
+    assert_eq!(choose(&local, &root).unwrap(), root);
+    std::fs::write(&saved, format!("{}\r\n", child.display())).unwrap();
+    assert_eq!(choose(&local, &root).unwrap(), child);
+    assert_eq!(choose(&local, &root).unwrap(), inside(&root, &child).unwrap());
+    std::fs::write(&saved, " \n").unwrap();
+    assert_eq!(choose(&local, &root).unwrap(), root);
+    for bad in [deep.clone(), outside.clone(), root.join("missing"), root.join("note.txt")] {
+        assert!(inside(&root, &bad).is_err());
+        std::fs::write(&saved, bad.display().to_string()).unwrap();
+        assert!(choose(&local, &root).is_err());
+    }
+    let upper = PathBuf::from(child.to_string_lossy().to_uppercase());
+    assert_eq!(inside(&root, &upper).unwrap(), upper);
+    let _ = std::fs::remove_dir_all(&base);
 }
 #[test]
 fn console_fixture() {

@@ -16,6 +16,9 @@ awake while paired devices use a transfer window.
 
 - `node app/server.mjs` — Mission Control and delivery board on `http://127.0.0.1:47831/`.
 - `node app/projects.mjs` — Control room and project inbox on `http://127.0.0.1:47830/`.
+- `Start Studio.cmd` — open Studio at `http://127.0.0.1:47829/` for the paired Alienware workspace.
+- `Deebuff Desktop.cmd` / `Deebuff CLI.cmd` — open the native Windows Deck for paired Desktop profiles or isolated CLI profiles. The CLI Deck uses the selected project folder under `C:\project\freebuff\local` and shows it in the window title.
+- `app/picker/Projects.cmd` — choose, filter or create a local project folder, then open it in the CLI Deck.
 - `node dispatch.mjs board` — rebuild `progress.html` from the local claim ledger.
 - `node fixtures/weekend/validate.mjs` — check the fictional weekend fixture.
 
@@ -32,6 +35,8 @@ local testing, checks and deploy steps.
   updates, builds, pulse, weekend fixture and inventory checks.
 - `npm run test:devices` — device pairing tests on loopback.
 - `npm run test:studio` — Studio checks.
+- `npm run test:deck` — native Deck unit tests (Rust release build).
+- `npm run test:picker` — fictional project picker tests (Windows PowerShell 5.1).
 
 Hardware cards (02, 03, 12, 16, 19) need real human observations on the two paired PCs.
 Simulated results never count as device tests.

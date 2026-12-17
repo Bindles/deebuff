@@ -8,6 +8,10 @@ if(!(Test-Path $exe) -or (Get-ChildItem "$PSScriptRoot\src\*.rs",$manifest|Where
 }
 $profiles=@()
 if($Cli){
+ $base=Join-Path $env:LOCALAPPDATA 'Deebuff\cli'
+ [void][IO.Directory]::CreateDirectory($base)
+ $target=if($env:DEEBUFF_PROJECT_ROOT){$env:DEEBUFF_PROJECT_ROOT}else{'C:\project\freebuff\local'}
+ [IO.File]::WriteAllText((Join-Path $base 'selected.txt'),$target)
  if(!(Test-Path "$HOME\.config\manicode\freebuff.exe")){
   $env:FREEBUFF_CONFIG_DIR="$env:LOCALAPPDATA\Deebuff\cli\profiles\A"
   node "$env:LOCALAPPDATA\Deebuff\cli\node_modules\freebuff\index.js" --version
