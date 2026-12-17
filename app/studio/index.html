@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deebuff · Alienware</title>
+<link rel="stylesheet" href="/studio.css">
+<header><div class="inner line"><b class="brand"><svg viewBox="0 0 40 40" width="34" height="34" fill="none" aria-hidden="true"><defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="#82ffd9"/><stop offset=".44" stop-color="#8f9aff"/><stop offset="1" stop-color="#ff94dc"/></linearGradient></defs><path d="M5 6h17l14 14-14 14H5l11-14z" stroke="url(#a)" stroke-width="5" stroke-linejoin="round"/></svg>Deebuff</b><span class="slash">/</span> Studio <span class="space"></span><button id="refresh">↻ Refresh</button></div></header>
+<main class="inner">
+<section class="server line"><div id="signal">⟡</div><div><strong>Alienware</strong> <small id="status" role="status">Checking connection…</small><div id="machine">Server workspace · ~/Deebuff</div></div><span class="space"></span><div id="tools"></div></section>
+<div class="line"><h1>Projects</h1><span class="space"></span><button class="primary" id="create" disabled>＋ New project</button></div>
+<div class="line filters"><input id="search" type="search" placeholder="Search projects and tasks" aria-label="Search projects and tasks"><span class="space"></span><select id="scope" aria-label="Filter by account"><option value="">All accounts</option><option value="A">Account A</option><option value="B">Account B</option><option value="C">Account C</option></select><nav id="filters"></nav></div>
+<p id="error" role="alert" hidden></p>
+<section id="projects"></section>
+<footer class="line">One queue on Alienware. Account labels organize tasks without signing in or starting agents.<span class="space"></span><a href="http://127.0.0.1:47830/">Multi-PC controls ↗</a></footer>
+</main>
+<dialog><form><div class="line"><h2 id="formTitle">New project</h2><span class="space"></span><button type="button" id="close" aria-label="Close">×</button></div><label id="nameField">Project name<input id="name" required maxlength="48" pattern="[a-zA-Z][a-zA-Z0-9_\-]{0,47}" placeholder="weekend-notes"></label><label>Account label <select id="account"><option value="">Unassigned</option><option value="A">Account A</option><option value="B">Account B</option><option value="C">Account C</option></select></label><label>Task<textarea id="text" required maxlength="3000" rows="5" placeholder="What should happen next?"></textarea></label><p id="problem" role="alert"></p><button id="save" class="primary">Create on Alienware</button></form></dialog>
+<script src="/app.js" type="module"></script></html>
