@@ -3,6 +3,7 @@ import path from 'node:path'
 import os from 'node:os'
 import http from 'node:http'
 import {exchange} from './transport.mjs'
+import {relay,receive} from './relay.mjs'
 import {fileURLToPath} from 'node:url'
 
 const here=fileURLToPath(new URL('.',import.meta.url))
@@ -45,6 +46,7 @@ export function serve(){
    res.end(text)
   }
   if(req.headers.host!==address)return reply(403,'{}')
+  if(req.method==='GET'&&req.url==='/reports'&&req.headers['sec-fetch-site']==='same-origin')return relay(res)
   if(req.method==='GET'&&Object.hasOwn(assets,req.url)){
    const [f,mime]=assets[req.url]
    return reply(200,fs.readFileSync(path.join(here,f)),mime)
@@ -54,6 +56,7 @@ export function serve(){
    let text='';req.setEncoding('utf8')
    for await(const chunk of req){text+=chunk;if(text.length>16000)throw Error('Shorten the task.')}
    const q=JSON.parse(text)
+   if(q.action==='receive'){await receive(q.name);return reply(200,'{}')}
    if(!['list','create','task','decision'].includes(q.action))throw Error('Unknown request')
    const run=pending.then(async()=>request(await user(),q))
    pending=run.catch(()=>{})

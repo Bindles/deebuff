@@ -30,3 +30,11 @@ try{
  assert.equal(call({action:'list'}).projects.length,1)
  console.log('PASS isolated Git creation, task notes, review state, literal text, collision and unknown action refusal')
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}
+
+import {summary} from './relay.mjs'
+const fixture={devices:[{name:'alienware',project:'DB-41-01234567',status:'open',stage:'Fetched'}],reports:[{device:'legion',project:'DB-41-01234567',text:'wrong machine'}]}
+assert.equal(summary(fixture).report,null)
+fixture.reports.push({device:'alienware',project:'DB-41-01234567',text:'fictional evidence',kind:'DONE',secret:'hidden'})
+assert.equal(summary(fixture).report.text,'fictional evidence')
+assert(!JSON.stringify(summary(fixture)).includes('hidden'))
+console.log('PASS fictional paired report filtering')

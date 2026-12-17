@@ -10,6 +10,13 @@
 <div class="line"><h1>Projects</h1><span class="space"></span><button class="primary" id="create" disabled>＋ New project</button></div>
 <div class="line filters"><input id="search" type="search" placeholder="Search projects and tasks" aria-label="Search projects and tasks"><span class="space"></span><select id="scope" aria-label="Filter by account"><option value="">All accounts</option><option value="A">Account A</option><option value="B">Account B</option><option value="C">Account C</option></select><nav id="filters"></nav></div>
 <p id="error" role="alert" hidden></p>
+<section id="handoff" hidden>
+<div class="line"><strong id="card"></strong><span class="space"></span><small id="stage" role="status"></small></div>
+<p id="guidance"></p>
+<button id="receive" hidden>Open reporting for 6 hours</button>
+<button id="copy" class="primary" hidden>Copy Remote prompt</button>
+<p id="report" role="status"></p>
+</section>
 <section id="projects"></section>
 <footer class="line">One queue on Alienware. Account labels organize tasks without signing in or starting agents.<span class="space"></span><a href="http://127.0.0.1:47830/">Multi-PC controls ↗</a></footer>
 </main>

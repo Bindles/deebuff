@@ -117,3 +117,38 @@ form.onsubmit=e=>{
  }catch(err){$('problem').textContent=err.message}
 }
 sync()
+
+const events=new EventSource('/reports')
+let handoff
+events.onmessage=e=>{
+ const h=handoff=JSON.parse(e.data)
+ $('handoff').hidden=!h
+ if(!h)return
+ $('card').textContent=h.name.split('-').slice(0,2).join('-')+' · Freebuff Remote'
+ const done=h.report?.kind==='DONE', ready=h.status==='open'&&!done
+ $('stage').textContent=done?'Report received · needs review':h.stage+' · receiver '+h.status
+ $('guidance').textContent=done?'Check the code and test evidence before accepting.':h.issue||
+  (ready?'Send the prompt in a supervised Freebuff Remote chat on Alienware. Stay in the session. Results appear here.':
+  'Windows will request approval for the paired Alienware and Legion transfer window. No agent starts automatically.')
+ $('report').textContent=h.report?h.report.kind+' · '+h.report.text:''
+ $('receive').hidden=done||h.status!=='closed'
+ $('receive').disabled=false
+ $('copy').hidden=!ready
+}
+events.onerror=()=>{
+ if(!handoff)return
+ $('stage').textContent='Live reporting disconnected'
+ $('receive').hidden=$('copy').hidden=true
+}
+$('receive').onclick=async()=>{
+ $('receive').disabled=true
+ try{
+  const r=await fetch('/workspace',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'receive',name:handoff.name})})
+  if(!r.ok)throw Error((await r.json()).error)
+ }catch(e){$('guidance').textContent=e.message;$('receive').disabled=false}
+}
+$('copy').onclick=async()=>{
+ const prompt='On Alienware only, fetch the paired brief once with curl -q -fsS --max-time 15 -K "$HOME/.config/deebuff/alienware.curl" https://10.0.0.184:47832/desktop . Only proceed if the assignment is '+handoff.name+'. Follow the scoped coding brief, run tests and send the paired report. Never display credentials. Stop after reporting.'
+ try{await navigator.clipboard.writeText(prompt);$('copy').textContent='Copied · send in Remote'}
+ catch{$('guidance').textContent=prompt}
+}
