@@ -59,6 +59,8 @@ struct Page {
     placement: WINDOWPLACEMENT,
     slot: usize,
     attached: Cell<bool>,
+    visible: Cell<bool>,
+    geometry: Cell<Option<(i32, i32, i32, i32)>>,
 }
 impl Page {
     unsafe fn attach(parent: HWND, h: HWND, slot: usize) -> Option<Self> {
@@ -116,6 +118,8 @@ impl Page {
             placement,
             slot,
             attached: Cell::new(true),
+            visible: Cell::new(false),
+            geometry: Cell::new(None),
         })
     }
     unsafe fn live(&self) -> bool {
@@ -144,7 +148,7 @@ impl Page {
         true
     }
 }
-const NAMES: [&str; 4] = ["Legion", "Profile B", "Alienware", "Profile D"];
+const NAMES: [&str; 4] = ["Profile A", "Profile B", "Profile C", "Profile D"];
 const COLORS: [u32; 4] = [0xaceda1, 0xffb57f, 0xfa9fd9, 0x72bdff];
 struct Deck {
     pages: Vec<Page>,
@@ -191,16 +195,33 @@ impl Deck {
         if r.bottom <= top {
             return;
         }
-        let n = self.pages.iter().filter(|p| p.live()).count() as i32;
+        let n = if self.tiles.get() {
+            self.pages.iter().filter(|p| p.live()).count() as i32
+        } else {
+            1
+        };
         let mut i = 0;
-        for p in &self.pages {
-            if !p.live() {
-                ShowWindow(p.frame, SW_HIDE);
-                continue;
+        let mut batch = BeginDeferWindowPos(4);
+        let mut visibility = |frame: HWND, flag: u32| {
+            if !batch.is_null() {
+                batch = DeferWindowPos(
+                    batch,
+                    frame,
+                    null_mut(),
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | flag,
+                );
             }
-            let show = self.tiles.get() || self.selected.get() == p.slot;
+        };
+        for p in &self.pages {
+            let show = (self.tiles.get() || self.selected.get() == p.slot) && p.live();
             if !show {
-                ShowWindow(p.frame, SW_HIDE);
+                if p.visible.replace(false) {
+                    visibility(p.frame, SWP_HIDEWINDOW);
+                }
                 continue;
             }
             let cell = if self.tiles.get() {
@@ -211,32 +232,49 @@ impl Deck {
             let gap = if self.tiles.get() { 3 } else { 0 };
             let w = cell.right - cell.left - 2 * gap;
             let height = cell.bottom - cell.top - 2 * gap;
-            SetWindowPos(
-                p.frame,
-                null_mut(),
-                cell.left + gap,
-                top + cell.top + gap,
-                w,
-                height,
-                SWP_NOZORDER | SWP_NOACTIVATE,
-            );
-            let old = bounds(p.h);
-            if old.right != w || old.bottom != height || IsIconic(p.h) != 0 || IsZoomed(p.h) != 0 {
-                if IsIconic(p.h) != 0 || IsZoomed(p.h) != 0 {
-                    ShowWindow(p.h, SW_RESTORE);
-                }
+            let geo = (cell.left + gap, top + cell.top + gap, w, height);
+            let changed = p.geometry.replace(Some(geo)) != Some(geo);
+            if changed {
                 SetWindowPos(
-                    p.h,
+                    p.frame,
                     null_mut(),
-                    0,
-                    0,
+                    cell.left + gap,
+                    top + cell.top + gap,
                     w,
                     height,
-                    SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW,
+                    SWP_NOZORDER | SWP_NOACTIVATE,
                 );
             }
-            ShowWindow(p.frame, SW_SHOWNA);
+            if changed || !p.visible.get() {
+                let old = bounds(p.h);
+                if old.right != w
+                    || old.bottom != height
+                    || IsIconic(p.h) != 0
+                    || IsZoomed(p.h) != 0
+                {
+                    if IsIconic(p.h) != 0 || IsZoomed(p.h) != 0 {
+                        ShowWindow(p.h, SW_RESTORE);
+                    }
+                    SetWindowPos(
+                        p.h,
+                        null_mut(),
+                        0,
+                        0,
+                        w,
+                        height,
+                        SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW,
+                    );
+                }
+            }
+            if !p.visible.replace(true) {
+                visibility(p.frame, SWP_SHOWWINDOW);
+            }
             i += 1;
+        }
+        if batch.is_null() || EndDeferWindowPos(batch) == 0 {
+            for p in &self.pages {
+                ShowWindow(p.frame, if p.visible.get() { SW_SHOWNA } else { SW_HIDE });
+            }
         }
         InvalidateRect(h, null(), 0);
     }
