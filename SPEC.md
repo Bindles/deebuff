@@ -12,6 +12,7 @@ From the gaming PC, recover a project, see what changed, recognize which machine
 - Draft for either paired Desktop opens a project-labelled composer. Only the submitted project and instructions travel. Neither repository access nor a working folder follows from the label.
 - Each PC has one current assignment and up to twenty pending. A manual Desktop request fetches one. UPDATE records progress. BLOCKED keeps ownership and needs a decision. DONE records claimed completion and exposes the next item. Skip invalidates the old address. Late results cannot advance the next task. Keep evidence separate from approval.
 - A single six-hour private receiver serves two paired addresses with separate credentials and pinned certificates. Stop either window to stop both. Enrollment and the legacy connectivity probe retain short windows. Manual Desktop initiation remains necessary. Closing the browser does not end the receiver. Logs and pairing material stay on the coordinator. No remote shell, unattended model calls, automatic account changes or new paid service.
+- The public site at https://dee-zj4175.freebuff.site is a static single-page showcase with an interactive weekend board built from the fictional `fixtures/weekend/weekend.json` fixture. It loads only local assets, needs no sign-in, makes no external requests and has no backend. The site lives in `site/`; see `site/README.md`.
 
 ## Automatic local reviews and change feed
 

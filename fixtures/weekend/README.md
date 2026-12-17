@@ -26,6 +26,10 @@ The validator imports `contracts/replay.mjs` from DB-05. It exits 0 when every
 check passes and prints one PASS line per check. `node contracts/test.mjs` is
 unaffected.
 
+The public site serves a copy of this file at `site/public/data/weekend.json`. After
+changing the fixture, refresh that copy with
+`cp fixtures/weekend/weekend.json site/public/data/weekend.json` and rerun the validator.
+
 ## What it contains
 
 **Devices.** `main` (Main PC, Windows 11, fresh, 200 GiB free), `alienware`

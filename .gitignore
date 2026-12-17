@@ -2,3 +2,4 @@ progress.html
 node_modules/
 /workers/
 /connect.html
+.wrangler/

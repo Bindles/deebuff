@@ -1,0 +1,777 @@
+{
+  "meta": {
+    "fictional": true,
+    "name": "Weekend",
+    "generatedAt": "2026-01-11T18:00:00.000Z",
+    "description": "Fictional long-weekend snapshot across three home PCs: six projects, related checkouts on two forks, one pending decision, one stale PC, and replayable activity with duplicate deliveries."
+  },
+  "devices": [
+    {
+      "id": "main",
+      "name": "Main PC",
+      "platform": "Windows 11",
+      "connected": true,
+      "lastSeenAt": "2026-01-11T17:58:00.000Z",
+      "freeBytes": 214748364800,
+      "freshness": "fresh"
+    },
+    {
+      "id": "alienware",
+      "name": "Alienware",
+      "platform": "Omarchy Linux",
+      "connected": true,
+      "lastSeenAt": "2026-01-11T17:52:00.000Z",
+      "freeBytes": 137438953472,
+      "freshness": "fresh"
+    },
+    {
+      "id": "legion",
+      "name": "Legion",
+      "platform": "Windows 11",
+      "connected": false,
+      "lastSeenAt": "2026-01-10T09:14:00.000Z",
+      "freeBytes": null,
+      "freshness": "stale"
+    }
+  ],
+  "projects": [
+    {
+      "id": "p-fieldnotes",
+      "name": "Fieldnotes",
+      "summary": "Offline trail notebook with map tiles and elevation notes.",
+      "flags": {"blocked": true, "review": true, "running": false, "queued": false, "stale": false},
+      "nextStep": "Answer the tile cache question, then keep or request changes on c-field-cache.",
+      "lastActivityAt": "2026-01-11T17:45:00.000Z"
+    },
+    {
+      "id": "p-ledgerlight",
+      "name": "Ledgerlight",
+      "summary": "Shared weekend expense tracker with a CSV import.",
+      "flags": {"blocked": false, "review": true, "running": true, "queued": false, "stale": false},
+      "nextStep": "Review c-ledger-import and c-ledger-split before keeping the import.",
+      "lastActivityAt": "2026-01-11T17:20:00.000Z"
+    },
+    {
+      "id": "p-sunroom",
+      "name": "Sunroom",
+      "summary": "Plant watering reminders and a small soil sensor bridge.",
+      "flags": {"blocked": false, "review": false, "running": true, "queued": true, "stale": false},
+      "nextStep": "Finish sensor calibration; the schedule editor is queued behind it.",
+      "lastActivityAt": "2026-01-11T17:30:00.000Z"
+    },
+    {
+      "id": "p-tidepool",
+      "name": "Tidepool",
+      "summary": "Weekend tide charts exported for a wall display.",
+      "flags": {"blocked": false, "review": false, "running": false, "queued": true, "stale": true},
+      "nextStep": "Start the queued SVG export when a writer slot frees.",
+      "lastActivityAt": "2026-01-11T16:00:00.000Z"
+    },
+    {
+      "id": "p-gardenlog",
+      "name": "Garden Log",
+      "summary": "Seed packet inventory kept on Legion since the winter break.",
+      "flags": {"blocked": false, "review": false, "running": false, "queued": false, "stale": true},
+      "nextStep": "Reconnect Legion to refresh its stale seed-import checkout.",
+      "lastActivityAt": "2026-01-10T09:14:00.000Z"
+    },
+    {
+      "id": "p-postcards",
+      "name": "Postcards",
+      "summary": "Weekend photo postcards from the coast walk.",
+      "flags": {"blocked": false, "review": false, "running": false, "queued": false, "stale": false},
+      "nextStep": null,
+      "lastActivityAt": "2026-01-11T17:40:00.000Z"
+    }
+  ],
+  "checkouts": [
+    {
+      "id": "co-field-main",
+      "projectId": "p-fieldnotes",
+      "deviceId": "main",
+      "path": "C:/project/fieldnotes",
+      "branch": "main",
+      "fork": null,
+      "head": "969a03330b6b7198543b01081cd0561da83fffac",
+      "trackedChanges": 0,
+      "untrackedFiles": 0,
+      "unpushedCommits": 0,
+      "freshness": "fresh",
+      "observedAt": "2026-01-11T17:50:00.000Z"
+    },
+    {
+      "id": "co-field-fern",
+      "projectId": "p-fieldnotes",
+      "deviceId": "main",
+      "path": "C:/project/fieldnotes-fern",
+      "branch": "offline-cache",
+      "fork": "fork-fern",
+      "head": "d1ca19fe1ac1f81c497856e9808262c5d0630d9e",
+      "trackedChanges": 2,
+      "untrackedFiles": 1,
+      "unpushedCommits": 1,
+      "freshness": "fresh",
+      "observedAt": "2026-01-11T17:45:00.000Z"
+    },
+    {
+      "id": "co-field-rove",
+      "projectId": "p-fieldnotes",
+      "deviceId": "alienware",
+      "path": "/home/dev/projects/fieldnotes-rove",
+      "branch": "tile-cache",
+      "fork": "fork-rove",
+      "head": "31eb020ac0d2ff7bc803ade0563764ec8009fbd9",
+      "trackedChanges": 0,
+      "untrackedFiles": 0,
+      "unpushedCommits": 0,
+      "freshness": "fresh",
+      "observedAt": "2026-01-11T15:20:00.000Z"
+    },
+    {
+      "id": "co-ledger-main",
+      "projectId": "p-ledgerlight",
+      "deviceId": "main",
+      "path": "C:/project/ledgerlight",
+      "branch": "main",
+      "fork": null,
+      "head": "ed9f79573f8d0e6f8d620d5f19fd5d4cf1adcd05",
+      "trackedChanges": 0,
+      "untrackedFiles": 1,
+      "unpushedCommits": 0,
+      "freshness": "fresh",
+      "observedAt": "2026-01-11T17:20:00.000Z"
+    },
+    {
+      "id": "co-sunroom-alien",
+      "projectId": "p-sunroom",
+      "deviceId": "alienware",
+      "path": "/home/dev/projects/sunroom",
+      "branch": "main",
+      "fork": null,
+      "head": "960393212fdf3f71af6e32ae815d2fbb7591db52",
+      "trackedChanges": 0,
+      "untrackedFiles": 1,
+      "unpushedCommits": 0,
+      "freshness": "fresh",
+      "observedAt": "2026-01-11T17:30:00.000Z"
+    },
+    {
+      "id": "co-tidepool-main",
+      "projectId": "p-tidepool",
+      "deviceId": "main",
+      "path": "C:/project/tidepool",
+      "branch": "chart-export",
+      "fork": null,
+      "head": "f755913736daa49f4ef70ec45d1cdd0be9a19490",
+      "trackedChanges": 0,
+      "untrackedFiles": 0,
+      "unpushedCommits": null,
+      "freshness": "unknown",
+      "observedAt": "2026-01-11T16:00:00.000Z"
+    },
+    {
+      "id": "co-garden-legion",
+      "projectId": "p-gardenlog",
+      "deviceId": "legion",
+      "path": "C:/project/garden-log",
+      "branch": "seed-import",
+      "fork": null,
+      "head": "9dbd7b66b8cfe2cb26b987b2d9631af67330548b",
+      "trackedChanges": 1,
+      "untrackedFiles": 0,
+      "unpushedCommits": 1,
+      "freshness": "stale",
+      "observedAt": "2026-01-10T09:14:00.000Z"
+    },
+    {
+      "id": "co-postcards-alien",
+      "projectId": "p-postcards",
+      "deviceId": "alienware",
+      "path": "/home/dev/projects/postcards",
+      "branch": "main",
+      "fork": null,
+      "head": null,
+      "trackedChanges": 0,
+      "untrackedFiles": 3,
+      "unpushedCommits": 0,
+      "freshness": "fresh",
+      "observedAt": "2026-01-11T17:40:00.000Z"
+    }
+  ],
+  "contributions": [
+    {
+      "id": "c-field-base",
+      "projectId": "p-fieldnotes",
+      "checkoutId": "co-field-main",
+      "fork": null,
+      "title": "Sketch the trail notebook shell",
+      "state": "merged",
+      "pushed": true,
+      "needsDecision": false,
+      "updatedAt": "2026-01-06T12:00:00.000Z"
+    },
+    {
+      "id": "c-field-cache",
+      "projectId": "p-fieldnotes",
+      "checkoutId": "co-field-fern",
+      "fork": "fork-fern",
+      "title": "Add an offline tile cache",
+      "state": "unfinished",
+      "pushed": true,
+      "needsDecision": true,
+      "updatedAt": "2026-01-08T19:45:00.000Z"
+    },
+    {
+      "id": "c-field-local-legend",
+      "projectId": "p-fieldnotes",
+      "checkoutId": "co-field-fern",
+      "fork": "fork-fern",
+      "title": "Local elevation legend tweak",
+      "state": "local-only",
+      "pushed": false,
+      "needsDecision": false,
+      "updatedAt": "2026-01-11T17:45:00.000Z"
+    },
+    {
+      "id": "c-field-prefetch",
+      "projectId": "p-fieldnotes",
+      "checkoutId": "co-field-rove",
+      "fork": "fork-rove",
+      "title": "Prefetch map tiles during idle time",
+      "state": "proposed",
+      "pushed": true,
+      "needsDecision": false,
+      "updatedAt": "2026-01-11T15:20:00.000Z"
+    },
+    {
+      "id": "c-ledger-import",
+      "projectId": "p-ledgerlight",
+      "checkoutId": "co-ledger-main",
+      "fork": null,
+      "title": "Import the shared expenses CSV",
+      "state": "proposed",
+      "pushed": true,
+      "needsDecision": false,
+      "updatedAt": "2026-01-11T17:20:00.000Z"
+    },
+    {
+      "id": "c-ledger-split",
+      "projectId": "p-ledgerlight",
+      "checkoutId": "co-ledger-main",
+      "fork": null,
+      "title": "Round shared totals to whole cents",
+      "state": "proposed",
+      "pushed": true,
+      "needsDecision": false,
+      "updatedAt": "2026-01-11T16:45:00.000Z"
+    },
+    {
+      "id": "c-sunroom-calibrate",
+      "projectId": "p-sunroom",
+      "checkoutId": "co-sunroom-alien",
+      "fork": null,
+      "title": "Calibrate the soil moisture sensor",
+      "state": "proposed",
+      "pushed": true,
+      "needsDecision": false,
+      "updatedAt": "2026-01-11T17:30:00.000Z"
+    },
+    {
+      "id": "c-tidepool-export",
+      "projectId": "p-tidepool",
+      "checkoutId": "co-tidepool-main",
+      "fork": null,
+      "title": "Export tide charts as SVG",
+      "state": "proposed",
+      "pushed": true,
+      "needsDecision": false,
+      "updatedAt": "2026-01-11T14:10:00.000Z"
+    },
+    {
+      "id": "c-garden-seed",
+      "projectId": "p-gardenlog",
+      "checkoutId": "co-garden-legion",
+      "fork": null,
+      "title": "Save the seed packet import",
+      "state": "local-only",
+      "pushed": false,
+      "needsDecision": false,
+      "updatedAt": "2026-01-10T09:10:00.000Z"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "t-field-cache",
+      "projectId": "p-fieldnotes",
+      "title": "Decide how the offline map cache ships",
+      "state": "blocked",
+      "question": "Should the offline tile cache replace the base map tiles, or sit beside them as an optional pack?",
+      "createdAt": "2026-01-08T20:00:00.000Z",
+      "updatedAt": "2026-01-11T16:10:00.000Z",
+      "nextStep": "Resolve d-field-cache with Keep, Request changes or Reject, then update c-field-cache."
+    },
+    {
+      "id": "t-field-legend",
+      "projectId": "p-fieldnotes",
+      "title": "Finish the elevation legend",
+      "state": "unfinished",
+      "question": null,
+      "createdAt": "2026-01-10T10:00:00.000Z",
+      "updatedAt": "2026-01-11T17:45:00.000Z",
+      "nextStep": "Commit and push the local legend tweak (c-field-local-legend) on fork-fern."
+    },
+    {
+      "id": "t-ledger-import",
+      "projectId": "p-ledgerlight",
+      "title": "Check the CSV import preview",
+      "state": "review",
+      "question": null,
+      "createdAt": "2026-01-11T09:00:00.000Z",
+      "updatedAt": "2026-01-11T17:20:00.000Z",
+      "nextStep": "Inspect c-ledger-import and c-ledger-split, then keep or request changes."
+    },
+    {
+      "id": "t-sunroom-calibrate",
+      "projectId": "p-sunroom",
+      "title": "Calibrate the soil sensor",
+      "state": "in-progress",
+      "question": null,
+      "createdAt": "2026-01-11T09:30:00.000Z",
+      "updatedAt": "2026-01-11T17:30:00.000Z",
+      "nextStep": "Take a second sensor reading and record the offset."
+    },
+    {
+      "id": "t-tidepool-export",
+      "projectId": "p-tidepool",
+      "title": "Export tide charts as SVG",
+      "state": "queued",
+      "question": null,
+      "createdAt": "2026-01-11T14:00:00.000Z",
+      "updatedAt": "2026-01-11T16:00:00.000Z",
+      "nextStep": "Start the export when a writer slot frees."
+    },
+    {
+      "id": "t-garden-import",
+      "projectId": "p-gardenlog",
+      "title": "Check the seed packet import",
+      "state": "unfinished",
+      "question": null,
+      "createdAt": "2026-01-10T09:00:00.000Z",
+      "updatedAt": "2026-01-10T09:14:00.000Z",
+      "nextStep": "Reconnect Legion and check the seed import on the stale checkout."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "d-field-cache",
+      "projectId": "p-fieldnotes",
+      "taskId": "t-field-cache",
+      "question": "Should the offline tile cache replace the base map tiles, or sit beside them as an optional pack?",
+      "options": {
+        "Keep": "Ship the cache beside the base tiles as an optional offline pack and leave the base map unchanged.",
+        "Request changes": "Ask fork-fern to make the cache opt-in per map, then review c-field-cache again.",
+        "Reject": "Close c-field-cache without merging and keep fork-fern's checkout and local legend edit intact."
+      },
+      "state": "pending"
+    },
+    {
+      "id": "d-ledger-dedupe",
+      "projectId": "p-ledgerlight",
+      "taskId": "t-ledger-import",
+      "question": "Should the CSV import merge rows with the same date and note?",
+      "options": {
+        "Keep": "Keep the merge so matching rows appear once in the shared totals.",
+        "Request changes": "Ask for a per-row flag so merged rows can be split again later.",
+        "Reject": "Drop the merge and keep every CSV row separate."
+      },
+      "state": "resolved",
+      "resolution": "Keep"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "e-field-legend",
+      "projectId": "p-fieldnotes",
+      "taskId": "t-field-legend",
+      "kind": "test",
+      "summary": "Legend renders 12 elevation steps without clipping on main PC.",
+      "result": "pass",
+      "observedAt": "2026-01-11T17:40:00.000Z"
+    },
+    {
+      "id": "e-field-cache-unknown",
+      "projectId": "p-fieldnotes",
+      "taskId": "t-field-cache",
+      "kind": "measurement",
+      "summary": "Offline cache download size on Legion was not measured while the PC was offline.",
+      "result": null,
+      "observedAt": null
+    },
+    {
+      "id": "e-ledger-import",
+      "projectId": "p-ledgerlight",
+      "taskId": "t-ledger-import",
+      "kind": "test",
+      "summary": "CSV import sample totals matched the paper ledger.",
+      "result": "pass",
+      "observedAt": "2026-01-11T16:30:00.000Z"
+    },
+    {
+      "id": "e-sunroom-calibrate",
+      "projectId": "p-sunroom",
+      "taskId": "t-sunroom-calibrate",
+      "kind": "measurement",
+      "summary": "Sensor offset not read a second time yet.",
+      "result": "unknown",
+      "observedAt": "2026-01-11T17:25:00.000Z"
+    },
+    {
+      "id": "e-tidepool-export",
+      "projectId": "p-tidepool",
+      "taskId": "t-tidepool-export",
+      "kind": "test",
+      "summary": "SVG export test fails on an empty chart series.",
+      "result": "fail",
+      "observedAt": "2026-01-11T14:10:00.000Z"
+    }
+  ],
+  "ideas": [
+    {
+      "id": "idea-fog-bell",
+      "text": "Try a foghorn reminder at high tide for the tide chart.",
+      "projectId": null,
+      "capturedAt": "2026-01-11T08:10:00.000Z",
+      "state": "captured"
+    },
+    {
+      "id": "idea-plant-notes",
+      "text": "Add a photo note to each watering entry.",
+      "projectId": "p-sunroom",
+      "capturedAt": "2026-01-10T13:25:00.000Z",
+      "state": "assigned"
+    }
+  ],
+  "events": [
+    {
+      "projectId": "p-fieldnotes",
+      "eventId": "ev-field-project",
+      "entityId": "p-fieldnotes",
+      "kind": "project",
+      "observedAt": 1768153500000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"name": "Fieldnotes"}
+    },
+    {
+      "projectId": "p-fieldnotes",
+      "eventId": "ev-field-checkout-main",
+      "entityId": "co-field-main",
+      "kind": "checkout",
+      "observedAt": 1768153800000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"deviceId": "main", "branch": "main", "fork": null}
+    },
+    {
+      "projectId": "p-fieldnotes",
+      "eventId": "ev-field-checkout-fern",
+      "entityId": "co-field-fern",
+      "kind": "checkout",
+      "observedAt": 1768153500000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"deviceId": "main", "branch": "offline-cache", "fork": "fork-fern", "unpushedCommits": 1}
+    },
+    {
+      "projectId": "p-fieldnotes",
+      "eventId": "ev-field-checkout-rove",
+      "entityId": "co-field-rove",
+      "kind": "checkout",
+      "observedAt": 1768144800000,
+      "source": "alienware",
+      "freshness": "fresh",
+      "value": {"deviceId": "alienware", "branch": "tile-cache", "fork": "fork-rove"}
+    },
+    {
+      "projectId": "p-fieldnotes",
+      "eventId": "ev-field-base",
+      "entityId": "c-field-base",
+      "kind": "contribution",
+      "observedAt": 1767700800000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"checkoutId": "co-field-main", "state": "merged", "title": "Sketch the trail notebook shell"}
+    },
+    {
+      "projectId": "p-fieldnotes",
+      "eventId": "ev-field-cache",
+      "entityId": "c-field-cache",
+      "kind": "contribution",
+      "observedAt": 1767901500000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"checkoutId": "co-field-fern", "fork": "fork-fern", "state": "unfinished", "needsDecision": true, "title": "Add an offline tile cache"}
+    },
+    {
+      "projectId": "p-fieldnotes",
+      "eventId": "ev-field-local-legend",
+      "entityId": "c-field-local-legend",
+      "kind": "contribution",
+      "observedAt": 1768153500000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"checkoutId": "co-field-fern", "fork": "fork-fern", "state": "local-only", "pushed": false}
+    },
+    {
+      "projectId": "p-fieldnotes",
+      "eventId": "ev-field-prefetch",
+      "entityId": "c-field-prefetch",
+      "kind": "contribution",
+      "observedAt": 1768144800000,
+      "source": "alienware",
+      "freshness": "fresh",
+      "value": {"checkoutId": "co-field-rove", "fork": "fork-rove", "state": "proposed", "title": "Prefetch map tiles during idle time"}
+    },
+    {
+      "projectId": "p-fieldnotes",
+      "eventId": "ev-field-cache",
+      "entityId": "c-field-cache",
+      "kind": "contribution",
+      "observedAt": 1767901500000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"checkoutId": "co-field-fern", "fork": "fork-fern", "state": "unfinished", "needsDecision": true, "title": "Add an offline tile cache"}
+    },
+    {
+      "projectId": "p-fieldnotes",
+      "eventId": "ev-field-task-cache",
+      "entityId": "t-field-cache",
+      "kind": "task",
+      "observedAt": 1767902400000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"projectId": "p-fieldnotes", "state": "blocked", "unanswered": true, "question": "Should the offline tile cache replace the base map tiles, or sit beside them as an optional pack?"}
+    },
+    {
+      "projectId": "p-fieldnotes",
+      "eventId": "ev-field-task-legend",
+      "entityId": "t-field-legend",
+      "kind": "task",
+      "observedAt": 1768153500000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"projectId": "p-fieldnotes", "state": "unfinished"}
+    },
+    {
+      "projectId": "p-fieldnotes",
+      "eventId": "ev-field-run-root",
+      "entityId": "r-field-legend",
+      "kind": "run",
+      "observedAt": 1768152600000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"taskId": "t-field-legend"}
+    },
+    {
+      "projectId": "p-fieldnotes",
+      "eventId": "ev-field-run-child",
+      "entityId": "r-field-legend-2",
+      "kind": "run",
+      "parentRunId": "r-field-legend",
+      "observedAt": 1768153320000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"taskId": "t-field-legend"}
+    },
+    {
+      "projectId": "p-fieldnotes",
+      "eventId": "ev-field-evidence-legend",
+      "entityId": "e-field-legend",
+      "kind": "evidence",
+      "observedAt": 1768153200000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"taskId": "t-field-legend", "runId": "r-field-legend-2", "result": "pass"}
+    },
+    {
+      "projectId": "p-fieldnotes",
+      "eventId": "ev-field-evidence-cache",
+      "entityId": "e-field-cache-unknown",
+      "kind": "evidence",
+      "observedAt": null,
+      "source": null,
+      "freshness": "unknown",
+      "value": {"taskId": "t-field-cache", "result": null, "summary": "Offline cache size on Legion was not measured."}
+    },
+    {
+      "projectId": "p-ledgerlight",
+      "eventId": "ev-ledger-project",
+      "entityId": "p-ledgerlight",
+      "kind": "project",
+      "observedAt": 1768152000000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"name": "Ledgerlight"}
+    },
+    {
+      "projectId": "p-ledgerlight",
+      "eventId": "ev-ledger-contrib-import",
+      "entityId": "c-ledger-import",
+      "kind": "contribution",
+      "observedAt": 1768152000000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"checkoutId": "co-ledger-main", "state": "proposed", "title": "Import the shared expenses CSV"}
+    },
+    {
+      "projectId": "p-ledgerlight",
+      "eventId": "ev-ledger-task",
+      "entityId": "t-ledger-import",
+      "kind": "task",
+      "observedAt": 1768152000000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"projectId": "p-ledgerlight", "state": "review"}
+    },
+    {
+      "projectId": "p-ledgerlight",
+      "eventId": "ev-ledger-evidence",
+      "entityId": "e-ledger-import",
+      "kind": "evidence",
+      "observedAt": 1768149000000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"taskId": "t-ledger-import", "result": "pass"}
+    },
+    {
+      "projectId": "p-sunroom",
+      "eventId": "ev-sunroom-checkout",
+      "entityId": "co-sunroom-alien",
+      "kind": "checkout",
+      "observedAt": 1768152600000,
+      "source": "alienware",
+      "freshness": "fresh",
+      "value": {"deviceId": "alienware", "branch": "main"}
+    },
+    {
+      "projectId": "p-sunroom",
+      "eventId": "ev-sunroom-contrib",
+      "entityId": "c-sunroom-calibrate",
+      "kind": "contribution",
+      "observedAt": 1768152600000,
+      "source": "alienware",
+      "freshness": "fresh",
+      "value": {"checkoutId": "co-sunroom-alien", "state": "proposed"}
+    },
+    {
+      "projectId": "p-sunroom",
+      "eventId": "ev-sunroom-task",
+      "entityId": "t-sunroom-calibrate",
+      "kind": "task",
+      "observedAt": 1768152600000,
+      "source": "alienware",
+      "freshness": "fresh",
+      "value": {"projectId": "p-sunroom", "state": "in-progress"}
+    },
+    {
+      "projectId": "p-sunroom",
+      "eventId": "ev-sunroom-evidence",
+      "entityId": "e-sunroom-calibrate",
+      "kind": "evidence",
+      "observedAt": 1768152300000,
+      "source": "alienware",
+      "freshness": "fresh",
+      "value": {"taskId": "t-sunroom-calibrate", "result": "unknown"}
+    },
+    {
+      "projectId": "p-tidepool",
+      "eventId": "ev-tidepool-checkout",
+      "entityId": "co-tidepool-main",
+      "kind": "checkout",
+      "observedAt": 1768147200000,
+      "source": "main",
+      "freshness": "unknown",
+      "value": {"deviceId": "main", "branch": "chart-export", "unpushedCommits": null}
+    },
+    {
+      "projectId": "p-tidepool",
+      "eventId": "ev-tidepool-task",
+      "entityId": "t-tidepool-export",
+      "kind": "task",
+      "observedAt": 1768147200000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"projectId": "p-tidepool", "state": "queued"}
+    },
+    {
+      "projectId": "p-tidepool",
+      "eventId": "ev-tidepool-evidence",
+      "entityId": "e-tidepool-export",
+      "kind": "evidence",
+      "observedAt": 1768140600000,
+      "source": "main",
+      "freshness": "fresh",
+      "value": {"taskId": "t-tidepool-export", "result": "fail"}
+    },
+    {
+      "projectId": "p-gardenlog",
+      "eventId": "ev-garden-checkout",
+      "entityId": "co-garden-legion",
+      "kind": "checkout",
+      "observedAt": 1768036440000,
+      "source": "legion",
+      "freshness": "stale",
+      "value": {"deviceId": "legion", "branch": "seed-import", "unpushedCommits": 1}
+    },
+    {
+      "projectId": "p-gardenlog",
+      "eventId": "ev-garden-contrib",
+      "entityId": "c-garden-seed",
+      "kind": "contribution",
+      "observedAt": 1768036200000,
+      "source": "legion",
+      "freshness": "stale",
+      "value": {"checkoutId": "co-garden-legion", "state": "local-only", "pushed": false}
+    },
+    {
+      "projectId": "p-gardenlog",
+      "eventId": "ev-garden-task",
+      "entityId": "t-garden-import",
+      "kind": "task",
+      "observedAt": 1768036440000,
+      "source": "legion",
+      "freshness": "stale",
+      "value": {"projectId": "p-gardenlog", "state": "unfinished"}
+    },
+    {
+      "projectId": "p-gardenlog",
+      "eventId": "ev-garden-device-online",
+      "entityId": "legion",
+      "kind": "device",
+      "observedAt": 1768035000000,
+      "source": "legion",
+      "freshness": "fresh",
+      "value": "online"
+    },
+    {
+      "projectId": "p-gardenlog",
+      "eventId": "ev-garden-device-offline",
+      "entityId": "legion",
+      "kind": "device",
+      "observedAt": 1768036440000,
+      "source": "legion",
+      "freshness": "stale",
+      "value": "offline"
+    },
+    {
+      "projectId": "p-postcards",
+      "eventId": "ev-postcards-checkout",
+      "entityId": "co-postcards-alien",
+      "kind": "checkout",
+      "observedAt": 1768153200000,
+      "source": "alienware",
+      "freshness": "fresh",
+      "value": {"deviceId": "alienware", "branch": "main", "head": null}
+    }
+  ]
+}

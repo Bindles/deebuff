@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deebuff — Work that survives the weekend</title>
+<meta name="description" content="Deebuff pairs your home PCs around one local coordinator: recover unfinished work, make one decision at a time, and verify every change.">
+<meta name="theme-color" content="#0a0e12">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="#top" aria-label="Deebuff, back to top">
+      <svg class="mark" width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true"><defs><linearGradient id="sun" x2="1" y2="1"><stop stop-color="#8affdb"/><stop offset=".34" stop-color="#89abff"/><stop offset=".67" stop-color="#ea85ff"/><stop offset="1" stop-color="#ffce75"/></linearGradient></defs><path d="M5 7h18L36 20 23 33H5l9-13z" stroke="url(#sun)" stroke-width="5" stroke-linejoin="round"/><path d="m20 14 6 6-6 6" stroke="#f3f1ea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Deebuff</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#demo">Demo</a>
+      <a href="#method">Method</a>
+      <a href="#status">Status</a>
+      <a class="nav-out" href="https://github.com/Bindles/deebuff" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero wrap" id="top">
+  <div class="hero-copy">
+    <p class="eyebrow"><span class="pulse" aria-hidden="true"></span> Local-first project companion</p>
+    <h1>Work that survives the <em>weekend.</em></h1>
+    <p class="lead">Deebuff pairs your home PCs around one local coordinator. Find unfinished work, see what needs a decision, and send one bounded next step — without walking over or rebuilding a chat.</p>
+    <div class="actions">
+      <a class="btn primary" href="#demo">Explore the weekend board</a>
+      <a class="btn ghost" href="https://github.com/Bindles/deebuff" target="_blank" rel="noopener noreferrer">View the repository <span aria-hidden="true">↗</span></a>
+    </div>
+    <dl class="facts" aria-label="Key properties">
+      <div><dt>Local only</dt><dd>Loopback coordinator</dd></div>
+      <div><dt>2 slots</dt><dd>Disjoint writer cards</dd></div>
+      <div><dt>0</dt><dd>Paid AI calls required</dd></div>
+    </dl>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <div class="glow"></div>
+    <div class="hero-panel">
+      <div class="panel-head">
+        <span class="win-dot"></span><span class="win-dot"></span><span class="win-dot"></span>
+        <span class="mono">mission control / weekend</span>
+      </div>
+      <div class="hero-fleet">
+        <div class="hero-device"><span class="dot ok"></span><b>Main PC</b><small>fresh · coordinator</small><span class="chip">200 GiB</span></div>
+        <div class="hero-device"><span class="dot ok"></span><b>Alienware</b><small>fresh · Omarchy</small><span class="chip">128 GiB</span></div>
+        <div class="hero-device is-stale"><span class="dot off"></span><b>Legion</b><small>offline since yesterday</small><span class="chip">unknown</span></div>
+      </div>
+      <div class="hero-decision">
+        <p class="eyebrow">Needs a decision</p>
+        <b>Fieldnotes</b>
+        <p>Should the offline tile cache replace the base map tiles, or sit beside them as an optional pack?</p>
+        <div class="hero-choices"><span>Keep</span><span>Request changes</span><span>Reject</span></div>
+      </div>
+      <div class="hero-foot"><span class="pulse"></span> 6 projects · 1 pending decision · 0 files touched</div>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap" id="demo" aria-labelledby="demo-title">
+  <div class="section-head">
+    <p class="eyebrow">Interactive demo</p>
+    <h2 id="demo-title">A weekend, rendered from <em>fictional data.</em></h2>
+    <p class="section-lead">This board loads a copy of <code>fixtures/weekend/weekend.json</code> from the public repository: six projects, three home PCs, one pending decision, and one PC offline since yesterday. Nothing here reads a real machine. Pick a project, choose a decision option, and see what the record says.</p>
+  </div>
+
+  <div class="demo-shell" id="demo-app" aria-busy="true">
+    <div class="demo-topbar">
+      <div class="demo-title"><span class="pulse" aria-hidden="true"></span><b>Weekend snapshot</b><small id="snapshot-time"></small></div>
+      <div class="demo-controls">
+        <label class="search">
+          <span class="sr-only">Search projects, notes and branches</span>
+          <input id="project-search" type="search" placeholder="Search projects, notes, branches…" autocomplete="off">
+        </label>
+        <button class="btn small" id="clear-search" type="button" hidden>Clear</button>
+      </div>
+    </div>
+
+    <div id="demo-error" class="notice" role="alert" hidden></div>
+    <div id="device-strip" class="device-strip" aria-label="Devices"><p class="loading">Loading the fictional snapshot…</p></div>
+
+    <div class="demo-grid">
+      <div class="demo-main">
+        <div class="lane-head-row">
+          <h3>Project wall</h3>
+          <span class="mono" id="project-count" role="status"></span>
+        </div>
+        <div id="lanes" class="lanes"></div>
+        <div id="project-detail" class="detail" aria-live="polite"></div>
+      </div>
+      <aside class="demo-side" aria-label="Decision, ideas and activity">
+        <div id="decision-panel" class="side-card decision"></div>
+        <div id="ideas-panel" class="side-card"></div>
+        <div id="activity-panel" class="side-card"></div>
+      </aside>
+    </div>
+  </div>
+  <p class="demo-note">All names, branches, commit IDs and timestamps in the demo are invented. The dataset is checked by <code>node fixtures/weekend/validate.mjs</code> (86 checks) in the repository.</p>
+</section>
+
+<section class="section wrap" id="method" aria-labelledby="method-title">
+  <div class="section-head">
+    <p class="eyebrow">Method</p>
+    <h2 id="method-title">Four habits, one <em>quiet system.</em></h2>
+    <p class="section-lead">Deebuff is built from a handful of rules that keep parallel work honest: read only what was selected, keep one writer per file area, verify every claim, and never confuse a report with approval.</p>
+  </div>
+
+  <ol class="flow" aria-label="Devices around the coordinator">
+    <li><span class="flow-tag">Coordinator</span><b>This PC</b><small>Mission Control · local reviews · ledger</small></li>
+    <li><span class="flow-tag">Paired</span><b>Alienware</b><small>Omarchy Linux · Desktop · writer</small></li>
+    <li><span class="flow-tag">Paired</span><b>Legion</b><small>Windows · Desktop · project inbox</small></li>
+    <li class="planned"><span class="flow-tag">Planned</span><b>iPhone</b><small>Cellular access · bounded requests</small></li>
+  </ol>
+
+  <div class="cards-4">
+    <article class="feature">
+      <span class="num">01</span>
+      <h3>Recover</h3>
+      <p>Read Git metadata in chosen folders only. Suggest related checkouts across PCs, keep every fork separate, and let unknown values stay unknown. A shared history is a hint, never permission to merge or delete.</p>
+    </article>
+    <article class="feature">
+      <span class="num">02</span>
+      <h3>Decide</h3>
+      <p>Keep the project gallery quiet and put what needs a person in its own queue. Show one decision at a time with real consequences: Keep, Request changes, or Reject. Rejecting records feedback without discarding files.</p>
+    </article>
+    <article class="feature">
+      <span class="num">03</span>
+      <h3>Deliver</h3>
+      <p>One card owns one folder and one isolated checkout. A worker makes exactly one commit; an independent reviewer inspects the diff and reruns the check before integration. Two slots at most, one integration at a time.</p>
+    </article>
+    <article class="feature">
+      <span class="num">04</span>
+      <h3>Trust</h3>
+      <p>Mission Control listens on loopback only. A paired PC gets a pin-checked HTTPS channel and a short-lived transfer window, one task at a time. No remote shell, no unattended model calls, no automatic merges.</p>
+    </article>
+  </div>
+</section>
+
+<section class="section wrap" id="status" aria-labelledby="status-title">
+  <div class="section-head">
+    <p class="eyebrow">Release gates</p>
+    <h2 id="status-title">Proven, pending, and <em>honestly labeled.</em></h2>
+    <p class="section-lead">A feature is only marked proven when it was observed on real hardware. A report from a paired device is evidence, not approval. Simulated results never count as device tests.</p>
+  </div>
+  <div class="gates">
+    <article class="gate proven">
+      <span class="gate-mark" aria-hidden="true">✓</span>
+      <h3>Deliver</h3>
+      <p>Both real paired PCs reported DONE in one shared transfer window. Cross-device denial was verified on loopback.</p>
+      <span class="badge mint">Observed</span>
+    </article>
+    <article class="gate proven">
+      <span class="gate-mark" aria-hidden="true">✓</span>
+      <h3>Build</h3>
+      <p>Verified for bounded modules: a remote writer hands back an isolated change that passes independent review.</p>
+      <span class="badge mint">Observed</span>
+    </article>
+    <article class="gate">
+      <span class="gate-mark" aria-hidden="true">…</span>
+      <h3>Recover</h3>
+      <p>The local project view exists with a fictional fixture. The 15-second human timing test is still pending.</p>
+      <span class="badge amber">Pending human test</span>
+    </article>
+    <article class="gate">
+      <span class="gate-mark" aria-hidden="true">…</span>
+      <h3>Continue</h3>
+      <p>A local six-hour watch is available. Recovering a distributed run across reconnects is still pending.</p>
+      <span class="badge amber">Pending</span>
+    </article>
+    <article class="gate">
+      <span class="gate-mark" aria-hidden="true">…</span>
+      <h3>Everywhere</h3>
+      <p>Phone access over cellular is not enabled. It needs authenticated remote access and bounded approvals first.</p>
+      <span class="badge amber">Not enabled</span>
+    </article>
+  </div>
+  <blockquote class="quote">
+    <p>“The operator should be able to return after a weekend without reconstructing a directory, account or chat.”</p>
+    <cite>Deebuff product spec</cite>
+  </blockquote>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <div class="footer-brand">
+      <b>Deebuff</b>
+      <span>Work that survives the weekend.</span>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="#demo">Demo</a>
+      <a href="#method">Method</a>
+      <a href="https://github.com/Bindles/deebuff" target="_blank" rel="noopener noreferrer">Source on GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+    <p class="footer-note">Experimental local-first project companion. Demo data is fictional. No sign-in, no tracking scripts, no external requests from this page.</p>
+  </div>
+</footer>
+
+<script src="/app.js" defer></script>
+</body>
+</html>
